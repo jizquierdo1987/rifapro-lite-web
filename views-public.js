@@ -173,6 +173,11 @@ window.RifaPublicViews = (function () {
       try {
         const fd = new FormData(e.target);
         const res = await RifaApi.call('auth.login', { email: fd.get('email'), password: fd.get('password') }, { skipAuth: true });
+        if (res.mfaRequired) {
+          RifaApi.setPendingMfa(res);
+          UI.navigate(res.mfaMode === 'setup' ? '/mfa/configurar' : '/mfa/verificar');
+          return;
+        }
         RifaApi.setSession(res);
         UI.toast(`Bienvenido, ${res.user.display_name}`);
         if (res.user.platform_role === 'owner' && !res.activeOrg) UI.navigate('/platform');

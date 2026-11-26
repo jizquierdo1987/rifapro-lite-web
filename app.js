@@ -149,8 +149,9 @@
             <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
               <a class="nav-link" href="/" data-link>Inicio</a>
               ${session ? `
+                <a class="nav-link" href="/seguridad" data-link><i class="bi bi-shield-lock me-1"></i>Seguridad</a>
                 <a class="btn btn-success rounded-pill px-4" href="/admin" data-link><i class="bi bi-grid me-1"></i>Panel</a>
-                ${session.user?.platform_role === 'owner' ? `<a class="btn btn-outline-warning rounded-pill px-4" href="/platform" data-link><i class="bi bi-shield-lock me-1"></i>Plataforma</a>` : ''}
+                ${session.user?.platform_role === 'owner' ? `<a class="btn btn-outline-warning rounded-pill px-4" href="/platform" data-link><i class="bi bi-buildings me-1"></i>Plataforma</a>` : ''}
               ` : `<a class="btn btn-outline-success rounded-pill px-4" href="/login" data-link>Ingresar</a>`}
               <button class="btn platform-theme-toggle rounded-circle" id="btnThemeToggle" type="button" title="Cambiar tema claro/oscuro">
                 <i class="bi ${isLightTheme ? 'bi-moon-stars' : 'bi-sun'}" id="themeIcon"></i>
@@ -187,8 +188,9 @@
   }
 
   async function logout() {
-    await RifaApi.call('auth.logout').catch(() => {});
+    await RifaApi.call('auth.logout', {}, { skipStepUp: true }).catch(() => {});
     RifaApi.setSession(null);
+    RifaApi.setPendingMfa(null);
     navigate('/login');
   }
 
@@ -254,8 +256,12 @@
     const customDomain = !isPlatformHost();
     const Pub = window.RifaPublicViews;
     const Adm = window.RifaAdminViews;
+    const Mfa = window.RifaMfaUI;
 
     if (path === '/login') return Pub.renderLogin(UI);
+    if (path === '/mfa/configurar') return Mfa.renderMfaSetup(UI);
+    if (path === '/mfa/verificar') return Mfa.renderMfaVerify(UI);
+    if (path === '/seguridad') return Mfa.renderSecurityPage(UI);
     if (path === '/platform') return Adm.renderPlatformPanel(UI);
     if (path === '/admin') return Adm.renderAdminPanel(UI);
 
