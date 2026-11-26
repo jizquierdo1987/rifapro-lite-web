@@ -1,311 +1,2364 @@
 :root {
-  --brand-primary: #28d17c;
-  --brand-secondary: #16a34a;
-  --brand-bg: #08110c;
-  --brand-surface: #111f18;
-  --brand-header: #07100b;
-  --brand-footer: #07100b;
-  --text-main: #f3f7f4;
-  --text-muted: #9eb3a6;
-  --border: rgba(255, 255, 255, 0.1);
-  --danger: #ef4444;
-  --warning: #f59e0b;
-  --radius: 14px;
+  --bg: #0a0d0b;
+  --surface: #141816;
+  --surface-2: #1b211e;
+  --surface-3: #222925;
+  --text: #f6f8f7;
+  --muted: #9ca8a1;
+  --line: rgba(255,255,255,.09);
+  --green: #80d01d;
+  --green-2: #22c875;
+  --yellow: #f2cc16;
+  --danger: #ff5f6d;
+  --shadow: 0 24px 80px rgba(0,0,0,.34);
 }
 
 * { box-sizing: border-box; }
-html, body {
-  margin: 0;
-  padding: 0;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background: var(--brand-bg);
-  color: var(--text-main);
+html { scroll-behavior: smooth; }
+body {
   min-height: 100vh;
-}
-body { display: flex; flex-direction: column; }
-a { color: var(--brand-primary); text-decoration: none; }
-a:hover { text-decoration: underline; }
-
-.topbar {
-  background: var(--brand-header);
-  border-bottom: 1px solid var(--border);
-  position: sticky;
-  top: 0;
-  z-index: 40;
-}
-.topbar-inner {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 14px 20px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  margin: 0;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(128,208,29,.08), transparent 28rem),
+    var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-.brand-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--text-main);
-  font-weight: 800;
-  font-size: 1.05rem;
-}
-.brand-link:hover { text-decoration: none; }
-.brand-logo {
-  height: 36px;
-  width: auto;
-  max-width: 140px;
-  object-fit: contain;
-  border-radius: 8px;
-}
-.nav-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+main { flex: 1; }
+a { color: #a9e45e; }
+a:hover { color: #c8f58e; }
+code { color: #e4f7cc; }
 
-.container {
-  max-width: 1120px;
-  width: 100%;
-  margin: 0 auto;
-  padding: 24px 20px 56px;
-  flex: 1;
-}
-.footer {
-  background: var(--brand-footer);
-  border-top: 1px solid var(--border);
-  color: var(--text-muted);
+.demo-ribbon {
+  padding: .5rem 1rem;
+  background: linear-gradient(90deg, #f1ca13, #9bd61c);
+  color: #10150d;
   text-align: center;
-  padding: 20px;
+  font-size: .78rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+}
+
+.site-navbar {
+  background: rgba(13,16,14,.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  line-height: .9;
+  font-weight: 900;
+  letter-spacing: -.04em;
+}
+.brand-main { color: #fff; font-size: 1.55rem; }
+.brand-accent { color: var(--green); font-size: 1.55rem; }
+.brand-lockup small {
+  width: 100%;
+  margin-top: .36rem;
+  color: var(--muted);
+  font-size: .55rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.nav-link { color: rgba(255,255,255,.72); font-weight: 600; }
+.nav-link:hover { color: #fff; }
+
+.btn-success {
+  --bs-btn-bg: var(--green-2);
+  --bs-btn-border-color: var(--green-2);
+  --bs-btn-hover-bg: #15b867;
+  --bs-btn-hover-border-color: #15b867;
+  --bs-btn-active-bg: #10a85d;
+  --bs-btn-color: #07120c;
+  --bs-btn-hover-color: #06110b;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(34,200,117,.18);
+}
+.btn-outline-success {
+  --bs-btn-color: #7de2a9;
+  --bs-btn-border-color: rgba(34,200,117,.65);
+  --bs-btn-hover-bg: var(--green-2);
+  --bs-btn-hover-border-color: var(--green-2);
+  --bs-btn-hover-color: #07120c;
+  font-weight: 800;
+}
+.btn-outline-light { border-color: rgba(255,255,255,.22); }
+.btn-outline-warning { font-weight: 800; }
+
+.hero-section { position: relative; overflow: hidden; }
+.hero-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(10,13,11,.98) 0%, rgba(10,13,11,.82) 55%, rgba(10,13,11,.92) 100%),
+    repeating-linear-gradient(135deg, transparent 0 22px, rgba(255,255,255,.015) 22px 23px);
+  pointer-events: none;
+}
+.hero-section .container { position: relative; }
+.py-lg-6 { padding-top: 6rem; padding-bottom: 6rem; }
+.fw-black { font-weight: 900; letter-spacing: -.055em; line-height: .98; }
+.text-gradient {
+  background: linear-gradient(90deg, #b8ef74, #22c875 55%, #f2cc16);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.max-copy { max-width: 44rem; }
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  color: #b9ef78;
+  font-size: .78rem;
+  font-weight: 900;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.metric-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: rgba(255,255,255,.025);
+}
+.metric-value { font-size: 1.4rem; font-weight: 900; }
+.metric-label { color: var(--muted); font-size: .82rem; }
+
+.prize-card,
+.panel-card,
+.package-card {
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(31,37,33,.98), rgba(18,22,20,.98));
+  box-shadow: var(--shadow);
+}
+.prize-card { padding: 2rem; border-radius: 1.8rem; }
+.prize-card h2 { font-size: 2rem; font-weight: 900; }
+.prize-card hr { border-color: var(--line); }
+.prize-glow {
+  position: absolute;
+  width: 17rem;
+  height: 17rem;
+  right: -6rem;
+  top: -5rem;
+  border-radius: 50%;
+  background: rgba(128,208,29,.18);
+  filter: blur(15px);
+}
+.prize-icon {
+  display: grid;
+  place-items: center;
+  width: 6rem;
+  height: 6rem;
+  border-radius: 1.5rem;
+  background: linear-gradient(145deg, rgba(128,208,29,.18), rgba(34,200,117,.05));
+  border: 1px solid rgba(128,208,29,.28);
+  color: var(--green);
+  font-size: 3rem;
+}
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: .65rem;
+}
+.countdown-grid div {
+  padding: .85rem .35rem;
+  text-align: center;
+  border-radius: .9rem;
+  background: rgba(0,0,0,.24);
+  border: 1px solid var(--line);
+}
+.countdown-grid strong { display:block; font-size:1.35rem; }
+.countdown-grid span { color:var(--muted); font-size:.72rem; }
+
+.packages-section { background: #0d100e; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.section-heading { max-width: 42rem; }
+.package-card {
+  position: relative;
+  padding: 2rem 1.45rem;
+  border-radius: 1.5rem;
+  text-align: center;
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+.package-card:hover { transform: translateY(-7px); border-color: rgba(128,208,29,.45); }
+.package-card.featured { border: 2px solid rgba(128,208,29,.8); box-shadow: 0 24px 70px rgba(128,208,29,.12); }
+.package-badge {
+  position: absolute;
+  top: -.8rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .45rem .9rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #9bd63a, #4b8709);
+  color: #fff;
+  font-size: .68rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(0,0,0,.3);
+}
+.ticket-stack { color: var(--green); font-size: 2.4rem; margin-bottom: 1rem; }
+.package-quantity { color:#dfe5e1; font-weight:800; text-transform:uppercase; letter-spacing:.05em; }
+.package-price { font-size: 2.7rem; font-weight: 900; letter-spacing: -.06em; margin-top: .8rem; }
+.package-unit { color: var(--muted); font-size: .8rem; }
+.quantity-control {
+  display: grid;
+  grid-template-columns: 2.8rem 1fr 2.8rem;
+  align-items: center;
+  gap: .5rem;
+}
+.quantity-control input {
+  width: 100%;
+  height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: .85rem;
+  background: #0e1210;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 900;
+  text-align: center;
+}
+.btn-qty {
+  width: 2.8rem;
+  height: 2.8rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(34,200,117,.12);
+  color: #55dd95;
+  font-size: 1.45rem;
+  font-weight: 900;
+}
+
+.process-section { background: linear-gradient(180deg, #0a0d0b, #101512); }
+.process-list { display:grid; gap:1rem; }
+.process-item {
+  display:grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 1rem;
+  padding: 1.35rem;
+  border:1px solid var(--line);
+  border-radius:1.2rem;
+  background:rgba(255,255,255,.025);
+}
+.process-item > span {
+  display:grid;
+  place-items:center;
+  width:3.5rem;
+  height:3.5rem;
+  border-radius:1rem;
+  background:rgba(128,208,29,.11);
+  color:#b7ec75;
+  font-weight:900;
+}
+.process-item h3 { font-size:1.05rem; margin:.15rem 0 .35rem; }
+.process-item p { color:var(--muted); margin:0; }
+
+.checkout-page,.order-page,.simple-page,.admin-page { background: linear-gradient(180deg, #0a0d0b, #0d120f); }
+.back-link { color:var(--muted); text-decoration:none; font-weight:700; }
+.back-link:hover { color:#fff; }
+.panel-card { border-radius: 1.4rem; }
+.section-icon {
+  display:grid;
+  place-items:center;
+  width:3.2rem;
+  height:3.2rem;
+  flex:0 0 auto;
+  border-radius:1rem;
+  color:#b7ef73;
+  background:rgba(128,208,29,.1);
+  border:1px solid rgba(128,208,29,.22);
+  font-size:1.35rem;
+}
+.form-label { color:#e3e7e4; font-weight:700; }
+.form-control,.form-select {
+  color:#fff;
+  background-color:#0d110f;
+  border-color:rgba(255,255,255,.12);
+  border-radius:.8rem;
+}
+.form-control:focus,.form-select:focus {
+  color:#fff;
+  background-color:#0d110f;
+  border-color:rgba(34,200,117,.75);
+  box-shadow:0 0 0 .25rem rgba(34,200,117,.12);
+}
+.form-control::placeholder { color:#6f7973; }
+.form-select { color-scheme: dark; }
+.form-text { color:#7f8a84; }
+.form-check-input { background-color:#0d110f; border-color:rgba(255,255,255,.25); }
+.form-check-input:checked { background-color:var(--green-2); border-color:var(--green-2); }
+
+.payment-option {
+  display:grid;
+  grid-template-columns:1.2rem 1fr auto;
+  align-items:center;
+  gap:1rem;
+  padding:1.2rem;
+  border-radius:1rem;
+  border:1px solid rgba(34,200,117,.5);
+  background:rgba(34,200,117,.07);
+  cursor:pointer;
+}
+.payment-option input { position:absolute; opacity:0; pointer-events:none; }
+.payment-radio { width:1rem; height:1rem; border-radius:50%; border:4px solid #0d110f; outline:2px solid var(--green-2); background:var(--green-2); }
+.payment-option small { display:block; color:var(--muted); margin-top:.2rem; }
+.payment-option > i { font-size:1.8rem; color:#79dca4; }
+.order-summary { top: 7rem; }
+.summary-prize {
+  display:flex;
+  gap:1rem;
+  align-items:center;
+  padding:1rem;
+  border-radius:1rem;
+  background:rgba(255,255,255,.03);
+  border:1px solid var(--line);
+}
+.summary-prize > i { font-size:2rem; color:var(--yellow); }
+.summary-prize small,.summary-prize strong { display:block; }
+.summary-prize small { color:var(--muted); }
+.summary-row {
+  display:flex;
+  justify-content:space-between;
+  gap:1rem;
+  padding:1rem 0;
+  border-bottom:1px solid var(--line);
+}
+.summary-row span { color:var(--muted); }
+.summary-row.total { font-size:1.2rem; border-bottom:0; }
+.summary-row.total strong { font-size:1.55rem; color:#fff; }
+.bank-preview,.bank-details,.reservation-timer {
+  padding:1.1rem;
+  border:1px solid var(--line);
+  border-radius:1rem;
+  background:#0d110f;
+}
+.bank-preview small,.bank-preview strong,.bank-preview span { display:block; }
+.bank-preview small { color:var(--muted); }
+.bank-preview strong { margin:.25rem 0; }
+.bank-preview span { color:#a8b2ac; font-size:.86rem; }
+.secure-note { display:flex; gap:.7rem; align-items:flex-start; color:#91a099; font-size:.82rem; }
+.secure-note i { color:#75da9f; font-size:1rem; margin-top:.05rem; }
+
+.order-status-header { max-width:42rem; }
+.status-icon {
+  display:grid;
+  place-items:center;
+  width:4.6rem;
+  height:4.6rem;
+  margin:0 auto 1.5rem;
+  border-radius:50%;
+  font-size:2rem;
+}
+.ticket-number-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));
+  gap:.75rem;
+}
+.ticket-number-grid span {
+  padding:.9rem .65rem;
+  border-radius:.85rem;
+  text-align:center;
+  font-size:1.15rem;
+  font-weight:900;
+  letter-spacing:.08em;
+  background:linear-gradient(145deg,rgba(128,208,29,.15),rgba(34,200,117,.06));
+  border:1px solid rgba(128,208,29,.3);
+  color:#dfffb8;
+}
+.order-sidebar { top:7rem; }
+.bank-details { display:grid; gap:.9rem; }
+.bank-details div { display:grid; grid-template-columns:6rem 1fr; gap:1rem; padding-bottom:.8rem; border-bottom:1px solid var(--line); }
+.bank-details div:last-child { border-bottom:0; padding-bottom:0; }
+.bank-details span { color:var(--muted); }
+.bank-details strong { text-align:right; overflow-wrap:anywhere; }
+.reservation-timer { text-align:center; background:linear-gradient(90deg,rgba(128,208,29,.13),rgba(242,204,22,.09)); }
+.reservation-timer small,.reservation-timer strong { display:block; }
+.reservation-timer small { color:#cbd4cf; }
+.reservation-timer strong { margin-top:.35rem; font-size:2rem; letter-spacing:.08em; color:#c9f58f; }
+
+.narrow-panel { max-width: 38rem; }
+.error-code { font-size:clamp(5rem,15vw,11rem); line-height:1; font-weight:900; color:rgba(128,208,29,.14); }
+
+.admin-metric { background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018)); }
+.admin-table { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,.025); }
+.admin-table th { color:#98a49d; font-size:.75rem; text-transform:uppercase; letter-spacing:.07em; border-bottom-color:var(--line); }
+.admin-table td { border-bottom-color:var(--line); }
+.ticket-cell { max-width:18rem; white-space:normal; line-height:1.35; }
+
+.site-footer { border-top:1px solid var(--line); background:#080a09; }
+.footer-link { display:inline-block; margin-left:1.2rem; color:#bec7c2; text-decoration:none; font-weight:600; }
+.footer-link:hover { color:#fff; }
+.text-secondary { color:var(--muted)!important; }
+.border-secondary-subtle { border-color:var(--line)!important; }
+.table-dark { --bs-table-color:#edf2ef; }
+.alert { border-radius:1rem; }
+
+@media (max-width: 991.98px) {
+  .py-lg-6 { padding-top:4rem; padding-bottom:4rem; }
+  .site-navbar .navbar-collapse { padding:1rem 0 .5rem; }
+  .order-summary,.order-sidebar { position:static!important; }
+  .footer-link { margin:0 1rem 0 0; }
+}
+
+@media (max-width: 575.98px) {
+  .demo-ribbon { font-size:.66rem; }
+  .hero-section .display-3 { font-size:2.7rem; }
+  .prize-card,.panel-card { border-radius:1.1rem; }
+  .countdown-grid { gap:.4rem; }
+  .countdown-grid strong { font-size:1rem; }
+  .bank-details div { grid-template-columns:1fr; gap:.25rem; }
+  .bank-details strong { text-align:left; }
+  .ticket-number-grid { grid-template-columns:repeat(2,1fr); }
+  .admin-page .container-fluid { padding-left:.75rem; padding-right:.75rem; }
+}
+
+.legal-document { max-width: 58rem; }
+.legal-document h2 { margin-top: 2rem; font-size: 1.25rem; }
+.legal-document p { color: var(--muted); line-height: 1.75; }
+
+/* =========================================================
+   PROGRESO PÚBLICO DE LA RIFA
+   ========================================================= */
+
+.raffle-progress-section {
+  position: relative;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(56, 230, 125, 0.07),
+      transparent 48%
+    ),
+    #0b0d0c;
+}
+
+.raffle-progress-card {
+  max-width: 1050px;
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 3.75rem);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 28px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.055),
+      rgba(255, 255, 255, 0.018)
+    );
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+
+.raffle-progress-title {
+  margin: 0;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 850;
+  letter-spacing: 0.01em;
+}
+
+.raffle-progress-value {
+  color: #35e77f;
+  text-shadow: 0 0 22px rgba(53, 231, 127, 0.35);
+}
+
+.raffle-progress {
+  width: min(820px, 100%);
+  height: 25px;
+  margin-right: auto;
+  margin-left: auto;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.07);
+  border-radius: 999px;
+  background-color: #020403;
+  box-shadow:
+    inset 0 3px 9px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.raffle-progress .progress-bar {
+  border-radius: 999px;
+  background-color: #31df79;
+  background-size: 28px 28px;
+  box-shadow:
+    0 0 20px rgba(49, 223, 121, 0.58),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.22);
+  transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.raffle-progress-primary-message {
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.raffle-progress-divider {
+  width: 54px;
+  height: 2px;
+  margin: 1.5rem auto;
+  border-radius: 999px;
+  background: rgba(53, 231, 127, 0.4);
+}
+
+.raffle-progress-secondary-message {
+  color: rgba(255, 255, 255, 0.38);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.raffle-progress-status {
+  display: inline-flex;
+  gap: 0.65rem;
+  padding: 0.85rem 1.15rem;
+  align-items: center;
+  border: 1px solid rgba(53, 231, 127, 0.25);
+  border-radius: 14px;
+  color: #b9ffd5;
+  background: rgba(53, 231, 127, 0.08);
+}
+
+.raffle-progress-status.completed {
+  border-color: rgba(255, 205, 40, 0.3);
+  color: #ffe58c;
+  background: rgba(255, 205, 40, 0.08);
+}
+
+.raffle-trust-chip {
+  display: inline-flex;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.82rem;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.raffle-trust-chip i {
+  color: #35e77f;
+}
+
+@media (max-width: 575.98px) {
+  .raffle-progress-card {
+    padding: 2rem 1.2rem;
+    border-radius: 20px;
+  }
+
+  .raffle-progress {
+    height: 21px;
+  }
+
+  .raffle-progress-title {
+    line-height: 1.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raffle-progress .progress-bar {
+    transition: none;
+  }
+}
+
+.draw-condition-card {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  align-items: center;
+  border: 1px solid rgba(47, 221, 120, 0.18);
+  border-radius: 16px;
+  background: rgba(47, 221, 120, 0.06);
+}
+
+.draw-condition-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  color: #39df7e;
+  background: rgba(57, 223, 126, 0.12);
+  font-size: 1.25rem;
+}
+
+.whatsapp-float {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1050;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem 0.55rem 1rem;
+  align-items: center;
+  border: 1px solid rgba(55, 230, 127, 0.55);
+  border-radius: 999px;
+  color: #ffffff;
+  background: rgba(7, 12, 9, 0.94);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42);
+  text-decoration: none;
+  backdrop-filter: blur(12px);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.whatsapp-float:hover {
+  color: #ffffff;
+  border-color: #3de487;
+  transform: translateY(-3px);
+}
+
+.whatsapp-float-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.whatsapp-float-copy small {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.7rem;
+}
+
+.whatsapp-float-copy strong {
+  margin-top: 0.2rem;
   font-size: 0.85rem;
 }
 
-/* Cards & layout */
-.card {
-  background: var(--brand-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 20px;
-  margin-bottom: 20px;
-}
-.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-@media (max-width: 840px) {
-  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-}
-
-.hero {
+.whatsapp-float-icon {
   display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  gap: 24px;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  color: #ffffff;
+  background: #25d366;
+  font-size: 1.55rem;
+}
+
+@media (max-width: 575.98px) {
+  .whatsapp-float {
+    right: 15px;
+    bottom: 15px;
+    padding-left: 0.55rem;
+  }
+
+  .whatsapp-float-copy {
+    display: none;
+  }
+}
+
+/* =========================================================
+   CONDICIÓN PARA ANUNCIAR EL SORTEO
+   ========================================================= */
+
+.draw-condition-card {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
   align-items: center;
+  border: 1px solid rgba(47, 221, 120, 0.18);
+  border-radius: 16px;
+  background: rgba(47, 221, 120, 0.06);
 }
-@media (max-width: 840px) { .hero { grid-template-columns: 1fr; } }
 
-h1, h2, h3 { margin: 0 0 10px; line-height: 1.2; }
-h1 { font-size: clamp(1.6rem, 3vw, 2.35rem); font-weight: 800; }
-.muted { color: var(--text-muted); }
-.small { font-size: 0.86rem; }
-.badge {
-  display: inline-block;
-  padding: 4px 10px;
+.draw-condition-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  color: #39df7e;
+  background: rgba(57, 223, 126, 0.12);
+  font-size: 1.25rem;
+}
+
+.draw-condition-card strong {
+  display: block;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.5;
+}
+
+@media (max-width: 575.98px) {
+  .draw-condition-card {
+    align-items: flex-start;
+  }
+}
+
+/* =========================================================
+   CARRUSEL DE PREMIOS
+   ========================================================= */
+
+.prizes-gallery-section {
+  position: relative;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(65, 224, 126, 0.06),
+      transparent 45%
+    ),
+    #080b09;
+}
+
+.prizes-carousel {
+  max-width: 1080px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 28px;
+  background: #030504;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+}
+
+.prize-carousel-image {
+  width: 100%;
+  height: clamp(360px, 58vw, 680px);
+  object-fit: cover;
+  object-position: center;
+  background: #050705;
+}
+
+.prize-carousel-caption {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 5rem 2rem 2rem;
+  text-align: left;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.9),
+    transparent
+  );
+}
+
+.prize-carousel-caption span {
+  color: #66eb96;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.prize-carousel-caption h3 {
+  margin-top: 0.4rem;
+  margin-bottom: 0;
+  color: #fff;
+  font-size: clamp(1.4rem, 4vw, 2.4rem);
+  font-weight: 850;
+}
+
+.prizes-carousel .carousel-indicators {
+  margin-bottom: 1rem;
+}
+
+.prizes-carousel .carousel-indicators button {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  border-radius: 50%;
+}
+
+.prizes-carousel .carousel-indicators .active {
+  width: 30px;
   border-radius: 999px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  background: rgba(40, 209, 124, 0.16);
-  color: var(--brand-primary);
-  border: 1px solid rgba(40, 209, 124, 0.35);
+  background-color: #45df82;
 }
-.badge-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
-.badge-danger { background: rgba(239, 68, 68, 0.16); color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
-.badge-neutral { background: rgba(255, 255, 255, 0.08); color: var(--text-muted); border-color: var(--border); }
 
-/* Buttons */
-.btn {
+.prizes-carousel .carousel-control-prev,
+.prizes-carousel .carousel-control-next {
+  width: 9%;
+}
+
+@media (max-width: 575.98px) {
+  .prizes-carousel {
+    border-radius: 18px;
+  }
+
+  .prize-carousel-image {
+    height: 420px;
+  }
+
+  .prize-carousel-caption {
+    padding: 4rem 1.2rem 2.5rem;
+  }
+}
+
+/* =========================================================
+   MODAL ADMINISTRATIVO
+   ========================================================= */
+
+.admin-action-modal .modal-content {
+  overflow: hidden;
+  border: 1px solid rgba(108, 255, 156, 0.16);
+  border-radius: 24px;
+  color: #f4f7f5;
+  background:
+    radial-gradient(
+      circle at 15% 0%,
+      rgba(46, 226, 128, 0.08),
+      transparent 42%
+    ),
+    linear-gradient(
+      180deg,
+      #151b18,
+      #0b100e
+    );
+  box-shadow:
+    0 32px 90px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.admin-action-modal .modal-header,
+.admin-action-modal .modal-body,
+.admin-action-modal .modal-footer {
+  padding-right: 1.5rem;
+  padding-left: 1.5rem;
+}
+
+.admin-action-modal .modal-header {
+  padding-top: 1.5rem;
+}
+
+.admin-action-modal .modal-footer {
+  padding-bottom: 1.5rem;
+}
+
+.admin-action-icon {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 1.4rem;
+}
+
+.admin-action-icon.is-approve {
+  border-color: rgba(46, 226, 128, 0.26);
+  color: #38e58b;
+  background: rgba(46, 226, 128, 0.1);
+  box-shadow: 0 0 25px rgba(46, 226, 128, 0.1);
+}
+
+.admin-action-icon.is-cancel {
+  border-color: rgba(255, 94, 111, 0.25);
+  color: #ff7180;
+  background: rgba(255, 94, 111, 0.09);
+}
+
+.admin-action-summary {
+  overflow: hidden;
+  padding: 0.35rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-radius: 17px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.admin-action-summary-row {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+.admin-action-summary-row:last-child {
+  border-bottom: 0;
+}
+
+.admin-action-summary-row span {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.88rem;
+}
+
+.admin-action-summary-row strong {
+  max-width: 68%;
+  color: #ffffff;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.admin-action-warning {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.9rem 1rem;
+  align-items: flex-start;
+  border: 1px solid rgba(255, 202, 58, 0.2);
+  border-radius: 15px;
+  color: #f5d471;
+  background: rgba(255, 202, 58, 0.075);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.admin-action-warning.is-danger {
+  border-color: rgba(255, 94, 111, 0.22);
+  color: #ff9ba5;
+  background: rgba(255, 94, 111, 0.075);
+}
+
+.admin-action-modal .btn-close {
+  box-shadow: none;
+}
+
+.admin-action-modal .modal-backdrop {
+  backdrop-filter: blur(4px);
+}
+
+@media (max-width: 575.98px) {
+  .admin-action-modal .modal-dialog {
+    margin: 0.75rem;
+  }
+
+  .admin-action-summary-row {
+    align-items: flex-start;
+  }
+
+  .admin-action-summary-row strong {
+    max-width: 62%;
+  }
+
+  .admin-action-modal .modal-footer {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .admin-action-modal .modal-footer .btn {
+    width: 100%;
+  }
+}
+/* =====================================================
+   SPRINT 3 — CONFIGURADOR MULTI-TENANT
+   ===================================================== */
+
+.raffle-admin-card .progress {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.admin-prize-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.admin-config-sidebar {
+  top: 8rem;
+}
+
+.admin-config-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .65rem;
+}
+
+.admin-config-stats > div {
+  padding: .8rem;
+  border-radius: .85rem;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+
+.admin-config-stats span,
+.admin-config-stats strong {
+  display: block;
+}
+
+.admin-config-stats span {
+  color: var(--bs-secondary-color);
+  font-size: .75rem;
+}
+
+.admin-config-stats strong {
+  margin-top: .25rem;
+  font-size: 1.05rem;
+}
+
+.form-control-color {
+  min-width: 4.5rem;
+  height: auto;
+}
+
+@media (max-width: 575.98px) {
+  .admin-prize-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-config-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.raffle-public-logo {
+  max-width: 220px;
+  max-height: 84px;
+  object-fit: contain;
+}
+
+.raffle-public-banner {
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+
+/* Sprint 4.8.1 · paleta efectiva de cada actividad pública.
+   El principal gobierna CTA/acento y el secundario tiñe el ambiente sin
+   convertir la interfaz en un bloque de color plano. */
+.public-raffle-theme {
+  --green: var(--tenant-primary);
+  --green-2: var(--tenant-primary);
+  --yellow: var(--tenant-secondary);
+  --bg: color-mix(in srgb, var(--tenant-secondary) 13%, #070a08 87%);
+  --surface: color-mix(in srgb, var(--tenant-secondary) 10%, #141816 90%);
+  --surface-2: color-mix(in srgb, var(--tenant-secondary) 12%, #1b211e 88%);
+  --surface-3: color-mix(in srgb, var(--tenant-secondary) 14%, #222925 86%);
+  background:
+    radial-gradient(circle at 76% 8%, color-mix(in srgb, var(--tenant-primary) 14%, transparent), transparent 30rem),
+    radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--tenant-secondary) 12%, transparent), transparent 28rem),
+    var(--bg);
+}
+.public-raffle-theme .hero-section::before {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 96%, black 4%) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 55%, color-mix(in srgb, var(--bg) 94%, black 6%) 100%),
+    repeating-linear-gradient(135deg, transparent 0 22px, color-mix(in srgb, var(--tenant-primary) 3%, transparent) 22px 23px);
+}
+.public-raffle-theme .packages-section {
+  background: color-mix(in srgb, var(--surface) 92%, var(--tenant-secondary) 8%);
+}
+.public-raffle-theme .process-section {
+  background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--surface) 92%, var(--tenant-secondary) 8%));
+}
+.public-raffle-theme .prize-card,
+.public-raffle-theme .panel-card,
+.public-raffle-theme .package-card {
+  background: linear-gradient(145deg, var(--surface-2), color-mix(in srgb, var(--surface) 92%, var(--tenant-primary) 8%));
+}
+.public-raffle-theme .prize-glow {
+  background: color-mix(in srgb, var(--tenant-primary) 20%, transparent);
+}
+.public-raffle-theme .prize-icon {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--tenant-primary) 18%, transparent), color-mix(in srgb, var(--tenant-secondary) 10%, transparent));
+  border-color: color-mix(in srgb, var(--tenant-primary) 35%, transparent);
+  color: var(--tenant-primary);
+}
+.public-raffle-theme .eyebrow,
+.public-raffle-theme .ticket-stack { color: var(--tenant-primary); }
+.public-raffle-theme .text-gradient {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tenant-primary) 74%, white 26%), var(--tenant-primary) 58%, var(--tenant-secondary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.public-raffle-theme .package-card:hover,
+.public-raffle-theme .package-card.featured {
+  border-color: color-mix(in srgb, var(--tenant-primary) 70%, transparent);
+  box-shadow: 0 24px 70px color-mix(in srgb, var(--tenant-primary) 15%, transparent);
+}
+.public-raffle-theme .package-badge {
+  background: linear-gradient(90deg, var(--tenant-primary), color-mix(in srgb, var(--tenant-primary) 68%, var(--tenant-secondary) 32%));
+}
+
+.public-raffle-theme .btn-success {
+  --bs-btn-bg: var(--tenant-primary);
+  --bs-btn-border-color: var(--tenant-primary);
+  --bs-btn-hover-bg: var(--tenant-primary);
+  --bs-btn-hover-border-color: var(--tenant-primary);
+  --bs-btn-active-bg: var(--tenant-primary);
+  --bs-btn-active-border-color: var(--tenant-primary);
+}
+
+.public-raffle-theme .package-badge,
+.public-raffle-theme .progress-bar {
+  background-color: var(--tenant-primary) !important;
+}
+
+.public-raffle-theme .text-gradient {
+  color: var(--tenant-secondary);
+}
+
+/* =========================================================
+   SPRINT 3.2 — MULTIMEDIA Y MÉTODOS DE PAGO
+   ========================================================= */
+.payment-method-logo {
+  width: 92px;
+  max-height: 46px;
+  object-fit: contain;
+  padding: .35rem;
+  border-radius: .7rem;
+  background: #fff;
+}
+.payment-method-logo-lg {
+  width: 92px;
+  height: 58px;
+  object-fit: contain;
+  padding: .45rem;
+  border-radius: .8rem;
+  background: #fff;
+  flex: 0 0 auto;
+}
+.payment-option {
+  grid-template-columns: 1.2rem auto 1fr auto;
+}
+.payment-option:not(.selected) {
+  border-color: rgba(255,255,255,.11);
+  background: rgba(255,255,255,.02);
+}
+.payment-option:not(.selected) .payment-radio {
+  background: transparent;
+  outline-color: rgba(255,255,255,.35);
+}
+.media-upload-card {
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: rgba(255,255,255,.02);
+}
+.admin-media-preview {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: .9rem;
+  background: #0d110f;
+}
+.payment-admin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: rgba(255,255,255,.025);
+}
+
+@media (max-width: 767.98px) {
+  .payment-option { grid-template-columns: 1.2rem 1fr auto; }
+  .payment-option .payment-method-logo { grid-column: 2 / 3; }
+  .payment-admin-row { align-items: flex-start; flex-direction: column; }
+}
+.payment-method-logo-placeholder {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 46px;
+  border-radius: .7rem;
+  border: 1px solid var(--line);
+  background: rgba(255,255,255,.035);
+  color: #79dca4;
+  font-size: 1.25rem;
+}
+
+/* =========================================================
+   Sprint 4.5 · mapa e historial público de ganadores
+   ========================================================= */
+.winner-location-admin {
+  background: rgba(34,200,117,.035);
+}
+
+.winner-map-shell {
+  overflow: hidden;
+}
+
+.winner-map {
+  width: 100%;
+  min-height: 520px;
+  border-radius: 1.25rem;
+  background: #dce5df;
+}
+
+.winner-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: .9rem .5rem .2rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.winner-map-legend span {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 11px 18px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  gap: .45rem;
+}
+
+.winner-dot {
+  display: inline-block;
+  width: .75rem;
+  height: .75rem;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.8);
+}
+
+.winner-dot-latest { background: var(--green-2); }
+.winner-dot-history { background: #dfe5e1; }
+
+.winner-history-card {
+  text-align: left;
+}
+
+.winner-history-number {
+  font-size: 2rem;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: -.04em;
+}
+
+.winner-public-location .badge {
+  white-space: normal;
+  text-align: left;
+}
+
+.leaflet-container {
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #151a17;
+  color: #f6f8f7;
+}
+
+.leaflet-popup-content-wrapper {
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 1rem;
+  box-shadow: 0 18px 45px rgba(0,0,0,.38);
+}
+
+.leaflet-popup-content {
+  margin: 1rem 1.05rem;
+}
+
+.leaflet-popup-close-button {
+  color: #dfe5e1 !important;
+}
+
+.winner-map-popup-kicker {
+  color: #7de2a9;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.winner-map-popup-place {
+  display: block;
+  margin: .22rem 0 .65rem;
+  font-size: 1rem;
+}
+
+.winner-map-popup-copy {
+  margin-top: .25rem;
+  color: #d5ded9;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+
+.winner-map-popup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .8rem;
+}
+
+.winner-map-popup-link {
+  color: #7de2a9 !important;
+  font-size: .78rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.winner-map-popup-link:hover {
+  color: #b8ef74 !important;
+  text-decoration: underline;
+}
+
+@media (max-width: 767.98px) {
+  .winner-map { min-height: 420px; }
+}
+
+/* =============================================================
+   Sprint 4.8 · Storefront White-Label v1
+   ============================================================= */
+:root {
+  --brand-primary: #28d17c;
+  --brand-secondary: #0b0f0d;
+  --brand-primary-contrast: #08110c;
+  --brand-secondary-contrast: #ffffff;
+}
+
+.btn-brand-primary {
+  --bs-btn-color: var(--brand-primary-contrast);
+  --bs-btn-bg: var(--brand-primary);
+  --bs-btn-border-color: var(--brand-primary);
+  --bs-btn-hover-color: var(--brand-primary-contrast);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--brand-primary) 84%, white 16%);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--brand-primary) 84%, white 16%);
+  --bs-btn-active-color: var(--brand-primary-contrast);
+  --bs-btn-active-bg: color-mix(in srgb, var(--brand-primary) 78%, black 22%);
+  --bs-btn-active-border-color: color-mix(in srgb, var(--brand-primary) 78%, black 22%);
+  font-weight: 800;
+}
+
+.btn-brand-outline {
+  --bs-btn-color: var(--brand-primary);
+  --bs-btn-border-color: color-mix(in srgb, var(--brand-primary) 78%, transparent 22%);
+  --bs-btn-hover-color: var(--brand-primary-contrast);
+  --bs-btn-hover-bg: var(--brand-primary);
+  --bs-btn-hover-border-color: var(--brand-primary);
+  --bs-btn-active-color: var(--brand-primary-contrast);
+  --bs-btn-active-bg: var(--brand-primary);
   font-weight: 700;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: transform 0.12s ease, opacity 0.12s ease;
-  text-decoration: none !important;
 }
-.btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn-primary { background: var(--brand-primary); color: #05160c; }
-.btn-secondary { background: rgba(255, 255, 255, 0.08); color: var(--text-main); border-color: var(--border); }
-.btn-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
-.btn-whatsapp { background: #25d366; color: #06210f; }
-.btn-ghost { background: transparent; color: var(--text-main); border-color: var(--border); }
-.btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
-.btn-block { width: 100%; }
 
-/* Forms */
-.form-group { margin-bottom: 14px; }
-label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 6px; color: var(--text-muted); }
-input, select, textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.28);
-  color: var(--text-main);
-  font-family: inherit;
-  font-size: 0.94rem;
+.public-brand-logo {
+  display: block;
+  max-width: 190px;
+  max-height: 54px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: var(--brand-primary);
-}
-input[type="color"] { height: 42px; padding: 4px; cursor: pointer; }
-input[type="checkbox"] { width: auto; }
+.footer-brand-logo { max-height: 48px; }
 
-/* Progress */
-.progress-track {
-  width: 100%;
-  height: 12px;
-  background: rgba(255, 255, 255, 0.08);
+.public-brand-shell .site-navbar {
+  border-bottom-color: color-mix(in srgb, var(--brand-primary) 18%, rgba(255,255,255,.07));
+}
+.public-brand-shell .brand-accent,
+.public-brand-shell .storefront-kicker,
+.public-brand-shell .eyebrow { color: var(--brand-primary); }
+.public-brand-shell .whatsapp-float-icon { background: var(--brand-primary); color: var(--brand-primary-contrast); }
+
+.storefront-shell {
+  --sf-bg: color-mix(in srgb, var(--brand-secondary) 16%, #080c0a 84%);
+  --sf-surface: color-mix(in srgb, var(--brand-secondary) 10%, #141a16 90%);
+  --sf-surface-2: color-mix(in srgb, var(--brand-secondary) 12%, #1a211c 88%);
+  --sf-text: #f4f7f5;
+  --sf-muted: #9fa9a3;
+  --sf-border: rgba(255,255,255,.10);
+  --sf-shadow: 0 24px 70px rgba(0,0,0,.30);
+  background:
+    radial-gradient(circle at 75% 10%, color-mix(in srgb, var(--brand-primary) 12%, transparent), transparent 25rem),
+    var(--sf-bg);
+  color: var(--sf-text);
+  min-height: 100vh;
+}
+
+.storefront-shell.theme-light {
+  --sf-bg: color-mix(in srgb, var(--brand-secondary) 7%, #f5f6f5 93%);
+  --sf-surface: color-mix(in srgb, var(--brand-secondary) 3%, #ffffff 97%);
+  --sf-surface-2: color-mix(in srgb, var(--brand-secondary) 6%, #edf1ee 94%);
+  --sf-text: #111713;
+  --sf-muted: #667169;
+  --sf-border: rgba(16,28,20,.12);
+  --sf-shadow: 0 24px 55px rgba(23,42,31,.10);
+}
+.brand-theme-dark.public-brand-shell {
+  background: color-mix(in srgb, var(--brand-secondary) 12%, #080c0a 88%);
+}
+.brand-theme-light.public-brand-shell { background: color-mix(in srgb, var(--brand-secondary) 7%, #f5f6f5 93%); color: #111713; }
+.brand-theme-light.public-brand-shell .site-navbar { background: color-mix(in srgb, var(--brand-secondary) 92%, white 8%); }
+
+.storefront-hero { overflow: hidden; }
+.storefront-title {
+  font-size: clamp(2.8rem, 6vw, 5.6rem);
+  line-height: .96;
+  letter-spacing: -.055em;
+  font-weight: 900;
+  max-width: 12ch;
+}
+.storefront-lead { color: var(--sf-muted); font-size: clamp(1.05rem, 2vw, 1.3rem); max-width: 58ch; }
+.storefront-kicker { color: var(--brand-primary); font-size: .78rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.storefront-muted { color: var(--sf-muted) !important; }
+.storefront-chip {
+  display: inline-flex;
+  align-items: center;
   border-radius: 999px;
+  padding: .42rem .78rem;
+  background: color-mix(in srgb, var(--brand-primary) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 40%, transparent);
+  color: var(--brand-primary);
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .05em;
+}
+.storefront-prize-card,
+.storefront-progress-card,
+.storefront-package-card,
+.storefront-info-card,
+.storefront-step-card,
+.storefront-lookup-card,
+.storefront-winner-card,
+.storefront-empty {
+  background: linear-gradient(145deg, var(--sf-surface), color-mix(in srgb, var(--sf-surface) 88%, var(--brand-primary) 12%));
+  border: 1px solid var(--sf-border);
+  border-radius: 1.5rem;
+  box-shadow: var(--sf-shadow);
+}
+.storefront-prize-card { overflow: hidden; }
+.storefront-hero-image { width: 100%; height: min(45vw, 390px); object-fit: cover; display: block; }
+.storefront-hero-placeholder { min-height: 330px; display: grid; place-items: center; font-size: 5rem; color: var(--brand-primary); background: color-mix(in srgb, var(--brand-primary) 12%, var(--sf-surface)); }
+.storefront-progress-card { padding: 1.6rem; }
+.storefront-progress { height: 16px; border-radius: 999px; background: color-mix(in srgb, var(--sf-surface-2) 84%, black 16%); overflow: hidden; border: 1px solid var(--sf-border); }
+.storefront-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--brand-primary), color-mix(in srgb, var(--brand-primary) 70%, white 30%)); box-shadow: 0 0 26px color-mix(in srgb, var(--brand-primary) 45%, transparent); }
+.storefront-section { border-top: 1px solid var(--sf-border); }
+.storefront-section-alt { background: color-mix(in srgb, var(--sf-surface-2) 48%, transparent); }
+.storefront-section-heading { max-width: 720px; }
+.storefront-package-card { position: relative; padding: 2rem 1.3rem 1.4rem; text-align: center; }
+.storefront-package-card.featured { border-color: var(--brand-primary); box-shadow: 0 18px 55px color-mix(in srgb, var(--brand-primary) 15%, transparent); }
+.storefront-package-badge { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--brand-primary); color: var(--brand-primary-contrast); font-size: .7rem; font-weight: 900; padding: .4rem .8rem; border-radius: 999px; white-space: nowrap; }
+.storefront-package-icon { color: var(--brand-primary); font-size: 2rem; }
+.storefront-package-price { font-size: 2.6rem; line-height: 1; font-weight: 900; letter-spacing: -.045em; }
+.storefront-custom-quantity { max-width: 620px; padding: 1.25rem; border-radius: 1.25rem; background: var(--sf-surface); border: 1px solid var(--sf-border); }
+.storefront-custom-quantity .form-control,
+.storefront-lookup-card .form-control { background: color-mix(in srgb, var(--sf-surface) 90%, black 10%); border-color: var(--sf-border); color: var(--sf-text); }
+.theme-light .storefront-custom-quantity .form-control,
+.theme-light .storefront-lookup-card .form-control { background: #fff; color: #111713; }
+.storefront-card-image { width: 100%; height: 230px; object-fit: cover; border-radius: 1.5rem 1.5rem 0 0; display: block; }
+.storefront-gallery { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; }
+.storefront-gallery figure { position: relative; overflow: hidden; border-radius: 1rem; border: 1px solid var(--sf-border); background: var(--sf-surface); }
+.storefront-gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+.storefront-gallery figcaption { padding: .65rem .8rem; color: var(--sf-muted); font-size: .8rem; }
+.storefront-step-card { padding: 1.6rem; }
+.storefront-step-card > i { color: var(--brand-primary); font-size: 2rem; }
+.storefront-step-number { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; margin-right: .65rem; border-radius: .7rem; background: color-mix(in srgb, var(--brand-primary) 20%, transparent); color: var(--brand-primary); font-weight: 900; }
+.storefront-lookup-card { padding: 1.5rem; }
+.storefront-winner-card { overflow: hidden; }
+.storefront-trust-row { display: flex; flex-wrap: wrap; gap: .65rem; }
+.storefront-trust-row span { border: 1px solid var(--sf-border); border-radius: 999px; padding: .45rem .75rem; color: var(--sf-muted); font-size: .82rem; }
+.storefront-trust-row i { color: var(--brand-primary); }
+.storefront-notice { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1rem 1.2rem; border: 1px solid color-mix(in srgb, var(--brand-primary) 32%, var(--sf-border)); border-radius: 1rem; background: color-mix(in srgb, var(--brand-primary) 10%, var(--sf-surface)); color: var(--sf-text); }
+.storefront-icon { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 1.2rem; color: var(--brand-primary); background: color-mix(in srgb, var(--brand-primary) 15%, transparent); font-size: 1.8rem; }
+
+.public-brand-shell .site-footer { border-top-color: color-mix(in srgb, var(--brand-primary) 20%, rgba(255,255,255,.08)); }
+
+@media (max-width: 991.98px) {
+  .storefront-title { max-width: 15ch; }
+  .storefront-gallery { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 575.98px) {
+  .storefront-title { font-size: clamp(2.55rem, 14vw, 4rem); }
+  .storefront-gallery { grid-template-columns: 1fr; }
+  .public-brand-logo { max-width: 145px; max-height: 46px; }
+}
+
+/* Admin preview for tenant branding */
+.brand-preview {
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 1rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, var(--preview-secondary, #0b0f0d), color-mix(in srgb, var(--preview-secondary, #0b0f0d) 82%, white 18%));
+}
+.brand-preview-accent { width: 100%; height: 7px; border-radius: 999px; background: var(--preview-primary, #28d17c); }
+.brand-preview-button { display: inline-flex; padding: .55rem .9rem; border-radius: 999px; background: var(--preview-primary, #28d17c); color: #07120b; font-weight: 800; }
+
+.public-brand-shell .site-navbar {
+  background: color-mix(in srgb, var(--brand-secondary) 94%, black 6%);
+}
+.public-brand-shell .site-navbar .nav-link,
+.public-brand-shell .site-navbar .brand-main {
+  color: color-mix(in srgb, var(--brand-secondary-contrast) 82%, transparent);
+}
+.public-brand-shell .site-navbar .nav-link:hover { color: var(--brand-secondary-contrast); }
+.public-brand-shell .site-navbar .brand-lockup small { color: color-mix(in srgb, var(--brand-secondary-contrast) 62%, transparent); }
+
+/* =========================================================
+   SPRINT 4.8.2 — STOREFRONT UNIFICADO / WHITE-LABEL REAL
+   La página pública ya no parte del tema oscuro de RifaPro.
+   Toda superficie visible al comprador nace de la paleta del tenant.
+   ========================================================= */
+
+.public-brand-shell {
+  background: var(--brand-background) !important;
+  color: var(--brand-background-contrast);
+}
+.public-brand-shell a:not(.btn) { color: var(--brand-primary); }
+.public-brand-shell a:not(.btn):hover { color: color-mix(in srgb, var(--brand-primary) 82%, var(--brand-background-contrast) 18%); }
+
+.public-brand-shell .site-navbar,
+.brand-theme-light.public-brand-shell .site-navbar,
+.brand-theme-dark.public-brand-shell .site-navbar {
+  background: color-mix(in srgb, var(--brand-header) 96%, transparent 4%) !important;
+  border-bottom-color: color-mix(in srgb, var(--brand-primary) 28%, transparent) !important;
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--brand-header-contrast) 12%, transparent);
+}
+.public-brand-shell .site-navbar .nav-link,
+.public-brand-shell .site-navbar .brand-main,
+.public-brand-shell .site-navbar .navbar-brand {
+  color: color-mix(in srgb, var(--brand-header-contrast) 82%, transparent 18%) !important;
+}
+.public-brand-shell .site-navbar .nav-link:hover,
+.public-brand-shell .site-navbar .brand-main:hover { color: var(--brand-header-contrast) !important; }
+.public-brand-shell .site-navbar .brand-lockup small {
+  color: color-mix(in srgb, var(--brand-header-contrast) 62%, transparent 38%) !important;
+}
+
+.public-brand-shell .site-footer {
+  background: var(--brand-footer) !important;
+  color: var(--brand-footer-contrast);
+  border-top-color: color-mix(in srgb, var(--brand-primary) 25%, transparent) !important;
+}
+.public-brand-shell .site-footer .text-secondary,
+.public-brand-shell .site-footer .footer-link {
+  color: color-mix(in srgb, var(--brand-footer-contrast) 70%, transparent 30%) !important;
+}
+.public-brand-shell .site-footer .footer-link:hover { color: var(--brand-footer-contrast) !important; }
+
+.storefront-shell,
+.storefront-shell.theme-dark,
+.storefront-shell.theme-light,
+.storefront-shell.theme-custom {
+  --sf-bg: var(--brand-background);
+  --sf-surface: var(--brand-surface);
+  --sf-surface-2: color-mix(in srgb, var(--brand-surface) 88%, var(--brand-secondary) 12%);
+  --sf-text: var(--brand-background-contrast);
+  --sf-muted: color-mix(in srgb, var(--brand-background-contrast) 68%, transparent 32%);
+  --sf-border: color-mix(in srgb, var(--brand-background-contrast) 16%, transparent 84%);
+  --sf-shadow: 0 24px 70px color-mix(in srgb, var(--brand-background-contrast) 13%, transparent 87%);
+  background:
+    radial-gradient(circle at 78% 8%, color-mix(in srgb, var(--brand-primary) 16%, transparent), transparent 27rem),
+    radial-gradient(circle at 12% 32%, color-mix(in srgb, var(--brand-secondary) 12%, transparent), transparent 32rem),
+    var(--brand-background) !important;
+  color: var(--sf-text);
+}
+.storefront-shell h1,
+.storefront-shell h2,
+.storefront-shell h3,
+.storefront-shell h4,
+.storefront-shell h5,
+.storefront-shell h6 { color: var(--sf-text); }
+
+.storefront-prize-card,
+.storefront-progress-card,
+.storefront-package-card,
+.storefront-info-card,
+.storefront-step-card,
+.storefront-lookup-card,
+.storefront-winner-card,
+.storefront-empty,
+.storefront-custom-quantity,
+.storefront-gallery figure {
+  background: linear-gradient(145deg, var(--brand-surface), color-mix(in srgb, var(--brand-surface) 90%, var(--brand-secondary) 10%)) !important;
+  color: var(--brand-surface-contrast);
+  border-color: color-mix(in srgb, var(--brand-surface-contrast) 15%, transparent 85%) !important;
+}
+.storefront-prize-card h1,
+.storefront-prize-card h2,
+.storefront-prize-card h3,
+.storefront-progress-card h1,
+.storefront-progress-card h2,
+.storefront-progress-card h3,
+.storefront-package-card h1,
+.storefront-package-card h2,
+.storefront-package-card h3,
+.storefront-info-card h1,
+.storefront-info-card h2,
+.storefront-info-card h3,
+.storefront-step-card h1,
+.storefront-step-card h2,
+.storefront-step-card h3,
+.storefront-lookup-card h1,
+.storefront-lookup-card h2,
+.storefront-lookup-card h3,
+.storefront-winner-card h1,
+.storefront-winner-card h2,
+.storefront-winner-card h3 { color: var(--brand-surface-contrast); }
+.storefront-prize-card .storefront-muted,
+.storefront-progress-card .storefront-muted,
+.storefront-package-card .storefront-muted,
+.storefront-info-card .storefront-muted,
+.storefront-step-card .storefront-muted,
+.storefront-lookup-card .storefront-muted,
+.storefront-winner-card .storefront-muted,
+.storefront-custom-quantity .storefront-muted,
+.storefront-gallery figcaption {
+  color: color-mix(in srgb, var(--brand-surface-contrast) 68%, transparent 32%) !important;
+}
+.storefront-section-alt {
+  background: color-mix(in srgb, var(--brand-surface) 56%, var(--brand-background) 44%) !important;
+}
+.storefront-custom-quantity .form-control,
+.storefront-lookup-card .form-control,
+.theme-light .storefront-custom-quantity .form-control,
+.theme-light .storefront-lookup-card .form-control {
+  background: color-mix(in srgb, var(--brand-background) 70%, var(--brand-surface) 30%) !important;
+  border-color: color-mix(in srgb, var(--brand-surface-contrast) 18%, transparent 82%) !important;
+  color: var(--brand-background-contrast) !important;
+}
+.storefront-custom-quantity .form-control::placeholder,
+.storefront-lookup-card .form-control::placeholder {
+  color: color-mix(in srgb, var(--brand-background-contrast) 55%, transparent 45%);
+}
+.storefront-progress {
+  background: color-mix(in srgb, var(--brand-background) 82%, var(--brand-surface) 18%) !important;
+  border-color: color-mix(in srgb, var(--brand-background-contrast) 18%, transparent 82%) !important;
+}
+.storefront-trust-row span {
+  color: color-mix(in srgb, var(--brand-background-contrast) 72%, transparent 28%);
+  border-color: color-mix(in srgb, var(--brand-background-contrast) 16%, transparent 84%);
+}
+.storefront-notice {
+  background: color-mix(in srgb, var(--brand-primary) 11%, var(--brand-surface)) !important;
+  color: var(--brand-surface-contrast) !important;
+}
+
+.public-brand-shell .whatsapp-float {
+  background: color-mix(in srgb, var(--brand-surface) 94%, transparent 6%);
+  color: var(--brand-surface-contrast);
+  border-color: color-mix(in srgb, var(--brand-primary) 60%, transparent 40%);
+}
+.public-brand-shell .whatsapp-float-copy small,
+.public-brand-shell .whatsapp-float-copy strong { color: var(--brand-surface-contrast); }
+
+/* Las URLs históricas también respetan la marca del organizador y no la paleta legacy de la actividad. */
+.public-raffle-theme {
+  --green: var(--tenant-primary);
+  --green-2: var(--tenant-primary);
+  --yellow: var(--tenant-secondary);
+  --bg: var(--tenant-background, var(--brand-background));
+  --surface: var(--tenant-surface, var(--brand-surface));
+  --surface-2: color-mix(in srgb, var(--surface) 90%, var(--tenant-secondary) 10%);
+  --surface-3: color-mix(in srgb, var(--surface) 82%, var(--tenant-secondary) 18%);
+  background:
+    radial-gradient(circle at 76% 8%, color-mix(in srgb, var(--tenant-primary) 14%, transparent), transparent 30rem),
+    var(--bg) !important;
+  color: var(--brand-background-contrast);
+}
+.public-raffle-theme .packages-section,
+.public-raffle-theme .process-section,
+.public-raffle-theme .raffle-progress-section { background: var(--bg) !important; }
+.public-raffle-theme .prize-card,
+.public-raffle-theme .panel-card,
+.public-raffle-theme .package-card,
+.public-raffle-theme .raffle-progress-card {
+  background: linear-gradient(145deg, var(--surface), color-mix(in srgb, var(--surface) 90%, var(--tenant-secondary) 10%)) !important;
+  color: var(--brand-surface-contrast);
+}
+
+
+/* =========================================================
+   SPRINT 4.8.2.1 — STOREFRONT POLISH / CARRUSEL WHITE-LABEL
+   Recupera la presentación inmersiva de premios sin reintroducir
+   la paleta legacy de cada actividad.
+   ========================================================= */
+.storefront-prize-carousel {
+  max-width: 1080px;
+  margin-inline: auto;
   overflow: hidden;
-  margin: 10px 0 6px;
+  border: 1px solid color-mix(in srgb, var(--brand-surface-contrast) 18%, transparent 82%);
+  border-radius: 1.75rem;
+  background: var(--brand-surface);
+  box-shadow: 0 30px 80px color-mix(in srgb, var(--brand-background-contrast) 18%, transparent 82%);
 }
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--brand-primary), var(--brand-secondary));
-  transition: width 0.3s ease;
+.storefront-prize-carousel-image {
+  width: 100%;
+  height: clamp(360px, 56vw, 660px);
+  object-fit: cover;
+  object-position: center;
+  background: color-mix(in srgb, var(--brand-surface) 88%, black 12%);
+}
+.storefront-prize-carousel-caption {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 6rem 2rem 2rem;
+  text-align: left;
+  background: linear-gradient(to top, rgba(0,0,0,.90) 0%, rgba(0,0,0,.54) 48%, transparent 100%);
+}
+.storefront-prize-carousel-caption span {
+  color: var(--brand-primary);
+  font-size: .78rem;
+  font-weight: 900;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.storefront-prize-carousel-caption h3 {
+  max-width: 22ch;
+  margin: .45rem 0 0;
+  color: #fff !important;
+  font-size: clamp(1.45rem, 4vw, 2.5rem);
+  font-weight: 850;
+  text-shadow: 0 2px 18px rgba(0,0,0,.45);
+}
+.storefront-prize-carousel .carousel-indicators { margin-bottom: 1rem; }
+.storefront-prize-carousel .carousel-indicators button {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 999px;
+  background-color: #fff;
+  opacity: .7;
+  transition: width .2s ease, opacity .2s ease, background-color .2s ease;
+}
+.storefront-prize-carousel .carousel-indicators .active {
+  width: 34px;
+  background-color: var(--brand-primary);
+  opacity: 1;
+}
+.storefront-prize-carousel .carousel-control-prev,
+.storefront-prize-carousel .carousel-control-next { width: 9%; }
+.storefront-prize-carousel .carousel-control-prev-icon,
+.storefront-prize-carousel .carousel-control-next-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: .65rem;
+  border-radius: 50%;
+  background-size: 45%;
+  background-color: rgba(0,0,0,.45);
+  backdrop-filter: blur(8px);
+}
+@media (max-width: 575.98px) {
+  .storefront-prize-carousel { border-radius: 1.15rem; }
+  .storefront-prize-carousel-image { height: 430px; }
+  .storefront-prize-carousel-caption { padding: 4.5rem 1.25rem 2.4rem; }
 }
 
-/* Packages */
-.pkg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin: 14px 0; }
-.pkg-card {
-  background: rgba(255, 255, 255, 0.04);
-  border: 2px solid var(--border);
-  border-radius: 12px;
-  padding: 14px;
-  text-align: center;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+/* Preview del editor de marca */
+.brand-preview {
+  background: var(--preview-bg, #08110c) !important;
+  border-color: color-mix(in srgb, var(--preview-primary, #28d17c) 32%, transparent) !important;
+  color: #fff;
+  overflow: hidden;
 }
-.pkg-card.active {
-  border-color: var(--brand-primary);
-  background: rgba(40, 209, 124, 0.1);
+.brand-preview-header {
+  margin: -1rem -1rem 0;
+  padding: .85rem 1rem;
+  background: var(--preview-header, #07100b);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
 }
-.pkg-price { font-size: 1.35rem; font-weight: 800; color: var(--brand-primary); margin: 4px 0; }
-
-/* Ticket grid */
-.ticket-toolbar {
+.brand-preview-header span { opacity: .65; font-size: .78rem; }
+.brand-preview-body {
+  background: var(--preview-surface, #132019);
+  border-radius: .8rem;
+  padding: 1rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-.ticket-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-  gap: 7px;
-  margin: 12px 0;
-}
-.tk-btn {
-  padding: 9px 4px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-main);
-  font-weight: 700;
-  font-size: 0.82rem;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
-}
-.tk-btn.tk-mine {
-  background: var(--brand-primary);
-  color: #04170c;
-  border-color: var(--brand-primary);
-}
-.tk-btn.tk-taken {
-  background: rgba(255, 255, 255, 0.02);
-  color: rgba(255, 255, 255, 0.22);
-  text-decoration: line-through;
-  cursor: not-allowed;
-}
-.tk-pill {
-  display: inline-block;
-  padding: 6px 11px;
-  margin: 4px 4px 0 0;
-  border-radius: 8px;
-  background: rgba(40, 209, 124, 0.16);
-  color: var(--brand-primary);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 
-/* Gallery */
-.gallery-main {
+/* El checkout, consulta, pedido, resultado de pago e historial comparten la misma marca. */
+.public-brand-shell main:not(.admin-page) {
+  background: var(--brand-background);
+  color: var(--brand-background-contrast);
+}
+.public-brand-shell main:not(.admin-page) .text-secondary,
+.public-brand-shell main:not(.admin-page) .form-text {
+  color: color-mix(in srgb, var(--brand-background-contrast) 66%, transparent 34%) !important;
+}
+.public-brand-shell main:not(.admin-page) .panel-card,
+.public-brand-shell main:not(.admin-page) .package-card,
+.public-brand-shell main:not(.admin-page) .bank-details,
+.public-brand-shell main:not(.admin-page) .payment-option,
+.public-brand-shell main:not(.admin-page) .checkout-summary-card {
+  background: linear-gradient(145deg, var(--brand-surface), color-mix(in srgb, var(--brand-surface) 90%, var(--brand-secondary) 10%)) !important;
+  color: var(--brand-surface-contrast);
+  border-color: color-mix(in srgb, var(--brand-surface-contrast) 15%, transparent 85%) !important;
+}
+.public-brand-shell main:not(.admin-page) .panel-card .text-secondary,
+.public-brand-shell main:not(.admin-page) .package-card .text-secondary,
+.public-brand-shell main:not(.admin-page) .bank-details .text-secondary,
+.public-brand-shell main:not(.admin-page) .payment-option .text-secondary {
+  color: color-mix(in srgb, var(--brand-surface-contrast) 66%, transparent 34%) !important;
+}
+.public-brand-shell main:not(.admin-page) .form-control,
+.public-brand-shell main:not(.admin-page) .form-select,
+.public-brand-shell main:not(.admin-page) textarea {
+  background-color: color-mix(in srgb, var(--brand-background) 58%, var(--brand-surface) 42%) !important;
+  color: var(--brand-background-contrast) !important;
+  border-color: color-mix(in srgb, var(--brand-background-contrast) 18%, transparent 82%) !important;
+}
+.public-brand-shell main:not(.admin-page) .form-control::placeholder,
+.public-brand-shell main:not(.admin-page) textarea::placeholder {
+  color: color-mix(in srgb, var(--brand-background-contrast) 48%, transparent 52%) !important;
+}
+.public-brand-shell main:not(.admin-page) .eyebrow,
+.public-brand-shell main:not(.admin-page) .section-icon,
+.public-brand-shell main:not(.admin-page) .ticket-stack,
+.public-brand-shell main:not(.admin-page) .back-link {
+  color: var(--brand-primary) !important;
+}
+.public-brand-shell main:not(.admin-page) .section-icon {
+  background: color-mix(in srgb, var(--brand-primary) 16%, transparent) !important;
+  border-color: color-mix(in srgb, var(--brand-primary) 32%, transparent) !important;
+}
+.public-brand-shell main:not(.admin-page) .btn-success {
+  --bs-btn-bg: var(--brand-primary);
+  --bs-btn-border-color: var(--brand-primary);
+  --bs-btn-color: var(--brand-primary-contrast);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--brand-primary) 84%, var(--brand-background-contrast) 16%);
+  --bs-btn-hover-border-color: color-mix(in srgb, var(--brand-primary) 84%, var(--brand-background-contrast) 16%);
+  --bs-btn-hover-color: var(--brand-primary-contrast);
+}
+.public-brand-shell main:not(.admin-page) .btn-outline-success {
+  --bs-btn-color: var(--brand-primary);
+  --bs-btn-border-color: var(--brand-primary);
+  --bs-btn-hover-bg: var(--brand-primary);
+  --bs-btn-hover-border-color: var(--brand-primary);
+  --bs-btn-hover-color: var(--brand-primary-contrast);
+}
+.public-brand-shell main:not(.admin-page) .btn-outline-light {
+  --bs-btn-color: var(--brand-background-contrast);
+  --bs-btn-border-color: color-mix(in srgb, var(--brand-background-contrast) 32%, transparent 68%);
+  --bs-btn-hover-bg: color-mix(in srgb, var(--brand-background-contrast) 12%, transparent 88%);
+  --bs-btn-hover-color: var(--brand-background-contrast);
+}
+.public-brand-shell main:not(.admin-page) .progress-bar,
+.public-brand-shell main:not(.admin-page) .bg-success {
+  background-color: var(--brand-primary) !important;
+}
+.public-brand-shell main:not(.admin-page) .text-success { color: var(--brand-primary) !important; }
+
+
+/* =========================================================
+   SPRINT 4.8.2.2 — CONTRASTE AUTOMÁTICO WHITE-LABEL
+   Los textos públicos usan el contraste calculado para la
+   superficie/fondo del tenant. No se agregan más colores al panel.
+   ========================================================= */
+.public-brand-shell main:not(.admin-page) .panel-card h1,
+.public-brand-shell main:not(.admin-page) .panel-card h2,
+.public-brand-shell main:not(.admin-page) .panel-card h3,
+.public-brand-shell main:not(.admin-page) .panel-card h4,
+.public-brand-shell main:not(.admin-page) .panel-card h5,
+.public-brand-shell main:not(.admin-page) .panel-card h6,
+.public-brand-shell main:not(.admin-page) .panel-card .form-label,
+.public-brand-shell main:not(.admin-page) .panel-card .form-check-label,
+.public-brand-shell main:not(.admin-page) .payment-option strong,
+.public-brand-shell main:not(.admin-page) .summary-row strong,
+.public-brand-shell main:not(.admin-page) .summary-prize strong,
+.public-brand-shell main:not(.admin-page) .bank-details strong,
+.public-brand-shell main:not(.admin-page) .bank-preview strong {
+  color: var(--brand-surface-contrast) !important;
+}
+
+.public-brand-shell main:not(.admin-page) .panel-card .form-text,
+.public-brand-shell main:not(.admin-page) .panel-card .text-secondary,
+.public-brand-shell main:not(.admin-page) .payment-option small,
+.public-brand-shell main:not(.admin-page) .summary-row span,
+.public-brand-shell main:not(.admin-page) .summary-prize small,
+.public-brand-shell main:not(.admin-page) .bank-details span,
+.public-brand-shell main:not(.admin-page) .bank-preview small,
+.public-brand-shell main:not(.admin-page) .bank-preview span,
+.public-brand-shell main:not(.admin-page) .secure-note {
+  color: color-mix(in srgb, var(--brand-surface-contrast) 68%, transparent 32%) !important;
+}
+
+.public-brand-shell main:not(.admin-page) .panel-card .form-control,
+.public-brand-shell main:not(.admin-page) .panel-card .form-select,
+.public-brand-shell main:not(.admin-page) .panel-card textarea {
+  background-color: color-mix(in srgb, var(--brand-surface) 90%, var(--brand-background) 10%) !important;
+  color: var(--brand-surface-contrast) !important;
+  border-color: color-mix(in srgb, var(--brand-surface-contrast) 22%, transparent 78%) !important;
+}
+.public-brand-shell main:not(.admin-page) .panel-card .form-control:focus,
+.public-brand-shell main:not(.admin-page) .panel-card .form-select:focus,
+.public-brand-shell main:not(.admin-page) .panel-card textarea:focus {
+  color: var(--brand-surface-contrast) !important;
+  border-color: color-mix(in srgb, var(--brand-primary) 72%, var(--brand-surface-contrast) 28%) !important;
+  box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--brand-primary) 18%, transparent 82%) !important;
+}
+.public-brand-shell main:not(.admin-page) .panel-card .form-control::placeholder,
+.public-brand-shell main:not(.admin-page) .panel-card textarea::placeholder {
+  color: color-mix(in srgb, var(--brand-surface-contrast) 48%, transparent 52%) !important;
+}
+.public-brand-shell.brand-surface-light main:not(.admin-page) .form-select { color-scheme: light; }
+.public-brand-shell.brand-surface-dark main:not(.admin-page) .form-select { color-scheme: dark; }
+
+.public-brand-shell main:not(.admin-page) .payment-option {
+  background: color-mix(in srgb, var(--brand-primary) 7%, var(--brand-surface) 93%) !important;
+  border-color: color-mix(in srgb, var(--brand-primary) 38%, var(--brand-surface-contrast) 12%) !important;
+}
+.public-brand-shell main:not(.admin-page) .payment-option > i,
+.public-brand-shell main:not(.admin-page) .payment-method-logo-placeholder {
+  color: var(--brand-primary) !important;
+}
+.public-brand-shell main:not(.admin-page) .payment-radio {
+  border-color: var(--brand-surface) !important;
+  outline-color: var(--brand-primary) !important;
+  background: var(--brand-primary) !important;
+}
+
+.public-brand-shell main:not(.admin-page) .bank-preview,
+.public-brand-shell main:not(.admin-page) .bank-details,
+.public-brand-shell main:not(.admin-page) .reservation-timer {
+  background: color-mix(in srgb, var(--brand-surface) 88%, var(--brand-secondary) 12%) !important;
+  color: var(--brand-surface-contrast) !important;
+  border-color: color-mix(in srgb, var(--brand-surface-contrast) 16%, transparent 84%) !important;
+}
+
+.public-brand-shell main:not(.admin-page) .ticket-number-grid span {
+  background: color-mix(in srgb, var(--brand-primary) 13%, var(--brand-surface) 87%) !important;
+  border-color: color-mix(in srgb, var(--brand-primary) 38%, transparent 62%) !important;
+  color: var(--brand-surface-contrast) !important;
+}
+
+.public-brand-shell main:not(.admin-page) .form-check-input {
+  background-color: color-mix(in srgb, var(--brand-surface) 88%, var(--brand-background) 12%);
+  border-color: color-mix(in srgb, var(--brand-surface-contrast) 34%, transparent 66%);
+}
+.public-brand-shell main:not(.admin-page) .form-check-input:checked {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.public-brand-shell main:not(.admin-page) .error-code {
+  color: color-mix(in srgb, var(--brand-primary) 22%, transparent 78%);
+}
+
+/* =========================================================
+   HOTFIX 4.8.2.2.1 — labels de consulta embebida
+   La tarjeta storefront no es .panel-card; por eso sus labels
+   deben consumir explícitamente el contraste de superficie.
+   ========================================================= */
+.public-brand-shell .storefront-lookup-card .form-label {
+  color: var(--brand-surface-contrast) !important;
+}
+
+/* =========================================================
+   SPRINT 4.9 — RIFAPRO COMO PLATAFORMA SAAS
+   ========================================================= */
+.platform-home {
+  background:
+    radial-gradient(circle at 85% 10%, rgba(40,209,124,.12), transparent 28rem),
+    radial-gradient(circle at 10% 35%, rgba(240,173,78,.07), transparent 24rem),
+    #08110c;
+  color: #f5f7f5;
+}
+.platform-hero { min-height: 72vh; display:flex; align-items:center; }
+.platform-kicker {
+  color: #9af06d;
+  font-size: .78rem;
+  font-weight: 900;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.platform-title {
+  max-width: 15ch;
+  font-size: clamp(2.9rem, 6.5vw, 6.4rem);
+  line-height: .94;
+  letter-spacing: -.055em;
+  font-weight: 900;
+}
+.platform-lead { max-width: 62ch; color: rgba(255,255,255,.68); font-size: clamp(1.05rem,2vw,1.3rem); }
+.platform-trust-row { display:flex; flex-wrap:wrap; gap:.8rem 1.2rem; color:rgba(255,255,255,.68); font-size:.9rem; }
+.platform-trust-row i { color:#28d17c; margin-right:.35rem; }
+.platform-hero-card,
+.platform-architecture-card,
+.platform-cta-card {
+  border:1px solid rgba(255,255,255,.12);
+  border-radius:1.6rem;
+  background:linear-gradient(145deg,rgba(19,32,25,.92),rgba(8,17,12,.94));
+  box-shadow:0 30px 80px rgba(0,0,0,.35);
+}
+.platform-hero-card { padding:1.2rem; transform:rotate(1deg); }
+.platform-window-bar { display:flex; gap:.4rem; align-items:center; padding:.2rem .2rem 1rem; color:rgba(255,255,255,.48); }
+.platform-window-bar span { width:.65rem;height:.65rem;border-radius:50%;background:rgba(255,255,255,.18); }
+.platform-window-bar small { margin-left:auto; }
+.platform-metric-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem; }
+.platform-metric-grid > div { padding:1rem;border:1px solid rgba(255,255,255,.1);border-radius:1rem;background:rgba(255,255,255,.035); }
+.platform-metric-grid small { display:block;color:rgba(255,255,255,.5);margin-bottom:.25rem; }
+.platform-metric-grid strong { font-size:1.6rem; }
+.platform-demo-order { padding:1rem;border-radius:1rem;background:rgba(40,209,124,.08);border:1px solid rgba(40,209,124,.25);display:grid;gap:.25rem; }
+.platform-demo-order small { color:rgba(255,255,255,.55); }
+.platform-section { background:#0b1510; }
+.platform-section-alt { background:#07100b; }
+.platform-section-heading { max-width:760px; }
+.platform-section-heading h2,.platform-section h2,.platform-cta h2 { font-size:clamp(2rem,4vw,3.5rem);font-weight:850;letter-spacing:-.035em; }
+.platform-section-heading p,.platform-copy,.platform-cta-card p { color:rgba(255,255,255,.62);font-size:1.05rem; }
+.platform-feature-card { padding:1.6rem;border-radius:1.25rem;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.025); }
+.platform-feature-card > i { display:grid;place-items:center;width:3rem;height:3rem;border-radius:.9rem;background:rgba(40,209,124,.1);color:#28d17c;font-size:1.3rem;margin-bottom:1.2rem; }
+.platform-feature-card h3 { font-size:1.25rem;font-weight:800; }
+.platform-feature-card p { color:rgba(255,255,255,.56);margin-bottom:0; }
+.platform-security-list { display:grid;gap:.9rem;margin-top:1.5rem; }
+.platform-security-list div { display:flex;gap:.75rem;align-items:flex-start; }
+.platform-security-list i { color:#28d17c;margin-top:.15rem; }
+.platform-architecture-card { padding:2rem; }
+.platform-node { padding:1.3rem;border-radius:1rem;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.035);text-align:center; }
+.platform-node strong,.platform-node span { display:block; }
+.platform-node span { color:rgba(255,255,255,.52);font-size:.8rem;margin-top:.25rem; }
+.platform-node-owner { border-color:rgba(40,209,124,.38);background:rgba(40,209,124,.08); }
+.platform-line { width:2px;height:2rem;background:linear-gradient(#28d17c,rgba(40,209,124,.1));margin:auto; }
+.platform-node-row { display:grid;grid-template-columns:repeat(2,1fr);gap:1rem; }
+.platform-cta { background:#08110c; }
+.platform-cta-card { padding:clamp(2rem,5vw,4.5rem); }
+.platform-cta-card p { max-width:700px;margin-inline:auto; }
+.platform-quota-card,.platform-access-note { display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem;border-radius:1rem;border:1px solid rgba(40,209,124,.22);background:rgba(40,209,124,.06); }
+.platform-quota-card strong { display:block;margin-top:.2rem; }
+.platform-access-note { justify-content:flex-start;align-items:flex-start; }
+.platform-access-note > i { color:#28d17c;font-size:1.3rem; }
+.platform-stat { display:block;font-size:1.8rem;margin-top:.3rem; }
+.platform-table-wrap { border:1px solid rgba(255,255,255,.08);border-radius:1rem;overflow:hidden; }
+.platform-admin-page .table-dark { --bs-table-bg: transparent; --bs-table-hover-bg: rgba(255,255,255,.025); }
+.platform-audit-list { max-height:460px;overflow:auto; }
+@media (max-width: 991.98px) {
+  .platform-hero { min-height:auto; }
+  .platform-title { max-width:none; }
+}
+@media (max-width: 575.98px) {
+  .platform-title { font-size:2.75rem; }
+  .platform-node-row { grid-template-columns:1fr; }
+}
+
+/* =========================================================
+   SPRINT 4.9.0.1 — TEMA CLARO/OSCURO DE RIFAPRO PLATAFORMA
+   No afecta storefronts white-label (.public-brand-shell).
+   ========================================================= */
+.platform-theme-toggle {
+  width: 2.45rem;
+  height: 2.45rem;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(34,200,117,.45);
+  color: #7de2a9;
+  background: rgba(34,200,117,.05);
+}
+.platform-theme-toggle:hover { background: rgba(34,200,117,.14); color:#fff; }
+
+html[data-platform-theme="light"] body.platform-shell {
+  --bg:#f5f7f5;
+  --surface:#ffffff;
+  --surface-2:#eef3ef;
+  --surface-3:#e4ebe6;
+  --text:#101713;
+  --muted:#5f6e65;
+  --line:rgba(10,28,18,.12);
+  --shadow:0 22px 60px rgba(20,45,31,.12);
+  background:radial-gradient(circle at 18% 0%,rgba(34,200,117,.09),transparent 30rem),#f5f7f5;
+  color:var(--text);
+  color-scheme:light;
+}
+html[data-platform-theme="light"] body.platform-shell .site-navbar {
+  background:rgba(255,255,255,.94);
+  border-bottom-color:rgba(10,28,18,.12);
+  box-shadow:0 8px 24px rgba(15,38,25,.08);
+}
+html[data-platform-theme="light"] body.platform-shell .brand-main { color:#101713; }
+html[data-platform-theme="light"] body.platform-shell .brand-lockup small,
+html[data-platform-theme="light"] body.platform-shell .nav-link,
+html[data-platform-theme="light"] body.platform-shell .text-secondary,
+html[data-platform-theme="light"] body.platform-shell .form-text { color:#607067 !important; }
+html[data-platform-theme="light"] body.platform-shell .nav-link:hover { color:#0c1811; }
+html[data-platform-theme="light"] body.platform-shell .navbar-toggler { border-color:rgba(10,28,18,.18); }
+html[data-platform-theme="light"] body.platform-shell .navbar-toggler-icon { filter:invert(1); }
+html[data-platform-theme="light"] body.platform-shell .platform-theme-toggle { color:#147645;background:#edf8f1;border-color:rgba(20,118,69,.28); }
+html[data-platform-theme="light"] body.platform-shell .platform-theme-toggle:hover { color:#0b4226;background:#dff3e6; }
+
+html[data-platform-theme="light"] body.platform-shell .simple-page,
+html[data-platform-theme="light"] body.platform-shell .admin-page,
+html[data-platform-theme="light"] body.platform-shell .checkout-page,
+html[data-platform-theme="light"] body.platform-shell .order-page { background:linear-gradient(180deg,#f7faf8,#eef4f0); }
+html[data-platform-theme="light"] body.platform-shell .panel-card,
+html[data-platform-theme="light"] body.platform-shell .package-card,
+html[data-platform-theme="light"] body.platform-shell .prize-card {
+  background:linear-gradient(145deg,#ffffff,#f2f6f3);
+  border-color:rgba(10,28,18,.12);
+  box-shadow:var(--shadow);
+  color:#101713;
+}
+html[data-platform-theme="light"] body.platform-shell .form-control,
+html[data-platform-theme="light"] body.platform-shell .form-select,
+html[data-platform-theme="light"] body.platform-shell textarea {
+  background:#fff;
+  color:#101713;
+  border-color:rgba(10,28,18,.18);
+}
+html[data-platform-theme="light"] body.platform-shell .form-control::placeholder { color:#8a968f; }
+html[data-platform-theme="light"] body.platform-shell .form-label,
+html[data-platform-theme="light"] body.platform-shell h1,
+html[data-platform-theme="light"] body.platform-shell h2,
+html[data-platform-theme="light"] body.platform-shell h3,
+html[data-platform-theme="light"] body.platform-shell h4,
+html[data-platform-theme="light"] body.platform-shell strong { color:#101713; }
+html[data-platform-theme="light"] body.platform-shell .btn-outline-light { color:#22342a;border-color:rgba(10,28,18,.24); }
+html[data-platform-theme="light"] body.platform-shell .btn-outline-light:hover { background:#e6eee9;color:#0d1711; }
+
+html[data-platform-theme="light"] body.platform-shell .platform-home {
+  background:radial-gradient(circle at 85% 10%,rgba(40,209,124,.13),transparent 28rem),radial-gradient(circle at 10% 35%,rgba(240,173,78,.08),transparent 24rem),#f7faf8;
+  color:#101713;
+}
+html[data-platform-theme="light"] body.platform-shell .platform-section { background:#f2f7f4; }
+html[data-platform-theme="light"] body.platform-shell .platform-section-alt { background:#eaf3ed; }
+html[data-platform-theme="light"] body.platform-shell .platform-cta { background:#f6faf7; }
+html[data-platform-theme="light"] body.platform-shell .platform-lead,
+html[data-platform-theme="light"] body.platform-shell .platform-trust-row,
+html[data-platform-theme="light"] body.platform-shell .platform-section-heading p,
+html[data-platform-theme="light"] body.platform-shell .platform-copy,
+html[data-platform-theme="light"] body.platform-shell .platform-cta-card p,
+html[data-platform-theme="light"] body.platform-shell .platform-feature-card p,
+html[data-platform-theme="light"] body.platform-shell .platform-node span,
+html[data-platform-theme="light"] body.platform-shell .platform-window-bar,
+html[data-platform-theme="light"] body.platform-shell .platform-metric-grid small,
+html[data-platform-theme="light"] body.platform-shell .platform-demo-order small { color:#607067; }
+html[data-platform-theme="light"] body.platform-shell .platform-hero-card,
+html[data-platform-theme="light"] body.platform-shell .platform-architecture-card,
+html[data-platform-theme="light"] body.platform-shell .platform-cta-card,
+html[data-platform-theme="light"] body.platform-shell .platform-feature-card,
+html[data-platform-theme="light"] body.platform-shell .platform-node {
+  background:linear-gradient(145deg,#ffffff,#eef5f0);
+  border-color:rgba(10,28,18,.12);
+  box-shadow:0 24px 60px rgba(20,45,31,.11);
+  color:#101713;
+}
+html[data-platform-theme="light"] body.platform-shell .platform-metric-grid > div { background:rgba(22,95,55,.035);border-color:rgba(10,28,18,.1); }
+html[data-platform-theme="light"] body.platform-shell .platform-window-bar span { background:rgba(10,28,18,.18); }
+html[data-platform-theme="light"] body.platform-shell .platform-node-owner,
+html[data-platform-theme="light"] body.platform-shell .platform-demo-order { background:rgba(34,200,117,.09);border-color:rgba(20,118,69,.25); }
+
+html[data-platform-theme="light"] body.platform-shell .platform-table-wrap { border-color:rgba(10,28,18,.12); }
+html[data-platform-theme="light"] body.platform-shell .table-dark {
+  --bs-table-bg:transparent;
+  --bs-table-color:#17221c;
+  --bs-table-border-color:rgba(10,28,18,.11);
+  --bs-table-hover-bg:rgba(34,200,117,.045);
+  --bs-table-hover-color:#101713;
+}
+html[data-platform-theme="light"] body.platform-shell .site-footer { background:#edf3ef;border-top-color:rgba(10,28,18,.12); }
+html[data-platform-theme="light"] body.platform-shell .footer-link { color:#435349; }
+html[data-platform-theme="light"] body.platform-shell .footer-link:hover { color:#147645; }
+
+/* =========================================================
+   SPRINT 4.9.1/4.9.2 — PLANES, ENTITLEMENTS Y COMERCIAL
+   ========================================================= */
+.platform-plan-card {
+  padding:1.35rem;
+  border-radius:1.2rem;
+  border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.025);
+}
+.platform-entitlement-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem 1rem; }
+.platform-entitlement-grid .form-check { margin:0; }
+.platform-commercial-table td { min-width:130px; }
+.platform-commercial-table td[colspan] { min-width:980px; }
+html[data-platform-theme="light"] body.platform-shell .platform-plan-card { background:#f8fbf9;border-color:rgba(10,28,18,.12); }
+@media (max-width:575.98px) { .platform-entitlement-grid { grid-template-columns:1fr; } }
+
+
+/* =========================================================
+   SPRINT 4.9.3 — MFA / TOTP Y RECUPERACIÓN
+   ========================================================= */
+.mfa-card { max-width: 720px; }
+.mfa-steps { display:grid; gap:.8rem; }
+.mfa-steps > div { display:flex; gap:.9rem; align-items:flex-start; padding:.9rem 1rem; border:1px solid var(--line); border-radius:1rem; background:rgba(255,255,255,.025); }
+.mfa-steps > div > span { flex:0 0 auto; width:2rem; height:2rem; display:grid; place-items:center; border-radius:.7rem; background:rgba(40,209,124,.14); color:#28d17c; font-weight:800; }
+.mfa-steps p { margin:0; }
+.mfa-secret-box { padding:1.2rem; border-radius:1rem; border:1px solid rgba(40,209,124,.25); background:rgba(40,209,124,.06); }
+.mfa-secret-value { font:700 1.15rem/1.7 ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; letter-spacing:.08em; overflow-wrap:anywhere; }
+.mfa-code-input { font-weight:800; font-size:1.65rem; letter-spacing:.35em; font-variant-numeric:tabular-nums; }
+.mfa-recovery-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; }
+.mfa-recovery-grid code { display:block; padding:.85rem 1rem; border-radius:.8rem; border:1px solid rgba(40,209,124,.2); background:rgba(40,209,124,.07); color:inherit; text-align:center; font-weight:800; letter-spacing:.06em; }
+.mfa-security-note { display:flex; gap:.7rem; align-items:flex-start; padding:.9rem 1rem; border-radius:1rem; background:rgba(40,209,124,.06); border:1px solid rgba(40,209,124,.18); }
+.mfa-security-note i { color:#28d17c; }
+.mfa-status-tile { height:100%; padding:1rem 1.1rem; border-radius:1rem; border:1px solid var(--line); background:rgba(255,255,255,.025); }
+.mfa-status-tile small,.mfa-status-tile strong { display:block; }
+.mfa-status-tile small { color:var(--muted); margin-bottom:.3rem; }
+html[data-platform-theme="light"] body.platform-shell .mfa-steps > div,
+html[data-platform-theme="light"] body.platform-shell .mfa-status-tile { background:#f7faf8; border-color:rgba(10,28,18,.12); }
+html[data-platform-theme="light"] body.platform-shell .mfa-secret-box,
+html[data-platform-theme="light"] body.platform-shell .mfa-security-note,
+html[data-platform-theme="light"] body.platform-shell .mfa-recovery-grid code { background:#edf8f1; border-color:rgba(20,118,69,.2); }
+@media (max-width:575.98px) { .mfa-recovery-grid { grid-template-columns:1fr; } .mfa-code-input { letter-spacing:.22em; } }
+
+/* ================================================================
+   Sprint 4.10 · Premios instantáneos
+   ================================================================ */
+.instant-prize-public-section {
+  border-top: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 22%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 18%, transparent);
+}
+.instant-prize-summary {
+  max-width: 560px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.instant-prize-summary span {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 35%, transparent);
+  background: color-mix(in srgb, var(--brand-surface, #132019) 90%, transparent);
+}
+.instant-prize-public-card {
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 24%, transparent);
+  border-radius: 20px;
+  background: var(--brand-surface, #132019);
+  box-shadow: 0 18px 46px rgba(0,0,0,.08);
+}
+.instant-prize-public-card.is-won {
+  border-width: 2px;
+  box-shadow: 0 18px 46px color-mix(in srgb, var(--brand-primary, #28d17c) 16%, transparent);
+}
+.instant-prize-public-card > img {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.35);
 }
-
-/* Tabs & Tables */
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
-
-/* Toast & Modal */
-.toast {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  padding: 13px 18px;
-  border-radius: 10px;
-  background: #14281d;
-  border: 1px solid var(--brand-primary);
-  color: #fff;
-  font-weight: 600;
-  z-index: 100;
-  max-width: 380px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+.instant-prize-number {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 900;
+  letter-spacing: .04em;
 }
-.toast.error { border-color: var(--danger); background: #2b1315; }
-.hidden { display: none !important; }
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.75);
-  display: flex;
+.instant-prize-win-banner {
+  border-radius: 22px;
+  border: 1px solid color-mix(in srgb, #f5b301 45%, transparent);
+  background: color-mix(in srgb, #f5b301 11%, var(--brand-surface, #ffffff));
+  padding: 22px;
+  box-shadow: 0 18px 48px rgba(0,0,0,.08);
+}
+.instant-prize-win-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #f5b301;
+  color: #111;
+  font-size: 1.35rem;
+}
+.instant-prize-win-chip {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 90;
+  gap: 4px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, #f5b301 45%, transparent);
+  background: color-mix(in srgb, #f5b301 14%, transparent);
 }
-.modal-card {
-  background: var(--brand-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  width: 100%;
-  max-width: 680px;
-  max-height: 90vh;
-  overflow: auto;
-  padding: 18px;
+
+/* Sprint 4.12 · selector de boletos */
+.ticket-allocation-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}.ticket-allocation-option{cursor:pointer}.ticket-allocation-option input{position:absolute;opacity:0;pointer-events:none}.ticket-allocation-option span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1rem;border:1px solid var(--tenant-border,#cbd5d1);border-radius:999px;font-weight:700;transition:.18s ease}.ticket-allocation-option input:checked+span{border-color:var(--tenant-primary,#28d17c);box-shadow:0 0 0 3px color-mix(in srgb,var(--tenant-primary,#28d17c) 18%,transparent);background:color-mix(in srgb,var(--tenant-primary,#28d17c) 10%,transparent)}
+.ticket-selector-toolbar{display:grid;grid-template-columns:auto minmax(220px,1fr) auto;gap:.75rem;align-items:center}.ticket-search-group{max-width:420px;margin-inline:auto}.ticket-selection-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.5rem}.ticket-select-button{appearance:none;border:1px solid color-mix(in srgb,var(--tenant-text,#111) 18%,transparent);background:color-mix(in srgb,var(--tenant-surface,#fff) 94%,var(--tenant-primary,#28d17c) 6%);color:var(--tenant-text,#111);border-radius:12px;padding:.65rem .25rem;font-weight:800;font-variant-numeric:tabular-nums;transition:.15s ease}.ticket-select-button:hover:not(:disabled){transform:translateY(-1px);border-color:var(--tenant-primary,#28d17c)}.ticket-select-button.selected{background:var(--tenant-primary,#28d17c);color:var(--tenant-primary-contrast,#06130b);border-color:var(--tenant-primary,#28d17c);box-shadow:0 0 0 2px color-mix(in srgb,var(--tenant-primary,#28d17c) 20%,transparent)}.ticket-select-button.unavailable,.ticket-select-button.held{opacity:.34;text-decoration:line-through;cursor:not-allowed}.ticket-select-button.held{background:repeating-linear-gradient(135deg,transparent,transparent 5px,color-mix(in srgb,var(--tenant-text,#111) 8%,transparent) 5px,color-mix(in srgb,var(--tenant-text,#111) 8%,transparent) 10px)}.ticket-selection-summary{display:flex;flex-wrap:wrap;gap:.45rem;min-height:2rem}.ticket-selection-chip{display:inline-flex;padding:.38rem .62rem;border-radius:999px;border:1px solid var(--tenant-primary,#28d17c);font-weight:800;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--tenant-primary,#28d17c) 10%,transparent)}
+@media(max-width:991.98px){.ticket-selection-grid{grid-template-columns:repeat(8,minmax(0,1fr))}}@media(max-width:767.98px){.ticket-allocation-choice{grid-template-columns:1fr}.ticket-selector-toolbar{grid-template-columns:1fr 1fr}.ticket-search-group{grid-column:1/-1;grid-row:1}.ticket-selection-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.ticket-select-button{padding:.7rem .15rem;font-size:.86rem}}@media(max-width:420px){.ticket-selection-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Sprint 4.12.1 · selección híbrida y privacidad del storefront */
+.ticket-selection-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}.ticket-selection-actions .small{flex:1 1 260px}.ticket-selection-chip{appearance:none;gap:.35rem;align-items:center;cursor:pointer;color:var(--tenant-text,#111)}.ticket-selection-chip .bi{font-size:.72rem;opacity:.72}.ticket-selection-chip:hover{background:color-mix(in srgb,var(--tenant-primary,#28d17c) 18%,transparent);transform:translateY(-1px)}.ticket-selection-chip:focus-visible{outline:2px solid var(--tenant-primary,#28d17c);outline-offset:2px}
+
+/* =========================================================
+   Sprint 4.14.1 — Checkout UX polish
+   Método seleccionado claramente identificable
+   ========================================================= */
+
+.payment-option {
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease,
+    transform .18s ease,
+    background-color .18s ease,
+    opacity .18s ease;
 }
-.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.modal-body img { max-width: 100%; border-radius: 10px; }
-.spinner {
-  width: 36px; height: 36px;
-  border: 3px solid var(--border);
-  border-top-color: var(--brand-primary);
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-  margin: 40px auto;
+
+/* Hover */
+.payment-option:hover:not(.opacity-50) {
+  transform: translateY(-1px);
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+
+/* =========================================================
+   Storefront white-label
+   ========================================================= */
+
+/* Métodos NO seleccionados */
+.public-brand-shell main:not(.admin-page)
+.payment-option:not(.selected) {
+  background:
+    color-mix(
+      in srgb,
+      var(--brand-surface) 96%,
+      var(--brand-primary) 4%
+    ) !important;
+
+  border-color:
+    color-mix(
+      in srgb,
+      var(--brand-surface-contrast) 18%,
+      transparent 82%
+    ) !important;
+
+  box-shadow: none !important;
+  opacity: .78;
+}
+
+/* Radio NO seleccionado */
+.public-brand-shell main:not(.admin-page)
+.payment-option:not(.selected) .payment-radio {
+  background: transparent !important;
+
+  border-color:
+    var(--brand-surface) !important;
+
+  outline-color:
+    color-mix(
+      in srgb,
+      var(--brand-surface-contrast) 38%,
+      transparent 62%
+    ) !important;
+}
+
+/* Método seleccionado */
+.public-brand-shell main:not(.admin-page)
+.payment-option.selected {
+  background:
+    color-mix(
+      in srgb,
+      var(--brand-primary) 14%,
+      var(--brand-surface) 86%
+    ) !important;
+
+  border-color:
+    var(--brand-primary) !important;
+
+  box-shadow:
+    0 0 0 3px
+    color-mix(
+      in srgb,
+      var(--brand-primary) 20%,
+      transparent 80%
+    ) !important;
+
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+/* Radio seleccionado */
+.public-brand-shell main:not(.admin-page)
+.payment-option.selected .payment-radio {
+  background:
+    var(--brand-primary) !important;
+
+  border-color:
+    var(--brand-surface) !important;
+
+  outline-color:
+    var(--brand-primary) !important;
+
+  transform: scale(1.12);
+}

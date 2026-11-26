@@ -1,33 +1,68 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RifaPro Lite</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('rifapro.platformTheme');
+        document.documentElement.dataset.platformTheme =
+          (saved === 'light' || saved === 'dark') ? saved : 'dark';
+      } catch (_) {
+        document.documentElement.dataset.platformTheme = 'dark';
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/styles.css" rel="stylesheet" />
+  <style>
+    .lite-toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 1090;
+      padding: 13px 18px; border-radius: 14px; font-weight: 700; max-width: 390px;
+      background: #102418; color: #fff; border: 1px solid rgba(40,209,124,.55);
+      box-shadow: 0 18px 45px rgba(0,0,0,.45);
+    }
+    .lite-toast.is-error { background: #2c1215; border-color: rgba(255,95,109,.65); }
+    .ticket-number-chip {
+      display: inline-flex; align-items: center; padding: .42rem .78rem; border-radius: 999px;
+      font-weight: 800; font-variant-numeric: tabular-nums;
+      background: color-mix(in srgb, var(--brand-primary, #28d17c) 14%, transparent);
+      border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 40%, transparent);
+    }
+    .lite-spinner-wrap { display: grid; place-items: center; min-height: 45vh; }
+  </style>
 </head>
-<body>
-  <header id="topbar" class="topbar"></header>
-  <main id="app" class="container"></main>
-  <footer id="footer" class="footer"></footer>
+<body class="platform-shell">
+  <div id="topbar"></div>
+  <div id="app" class="flex-grow-1 d-flex flex-column"></div>
+  <div id="footer"></div>
+  <div id="wa-float-slot"></div>
+  <div id="toast" class="lite-toast d-none"></div>
 
-  <div id="toast" class="toast hidden"></div>
-
-  <div id="modal-backdrop" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h3 id="modal-title">Detalle</h3>
-        <button id="modal-close" class="btn btn-ghost btn-sm" type="button">✕</button>
+  <div class="modal fade admin-action-modal" id="liteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header border-0">
+          <h2 class="modal-title h5 mb-0" id="liteModalTitle">Detalle</h2>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body pt-1" id="liteModalBody"></div>
       </div>
-      <div id="modal-body" class="modal-body"></div>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/config.js"></script>
+  <script src="/i18n.js"></script>
   <script src="/api.js"></script>
+  <script src="/views-public.js"></script>
+  <script src="/views-admin.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

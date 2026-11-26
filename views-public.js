@@ -1,0 +1,1100 @@
+window.RifaPublicViews = (function () {
+  const I18n = window.RifaI18n;
+
+  function orgBase(slug, customDomain) {
+    return customDomain ? '' : `/o/${encodeURIComponent(slug)}`;
+  }
+
+  function renderWaFloat(org, raffle) {
+    const slot = document.getElementById('wa-float-slot');
+    if (!slot) return;
+    const raw = (raffle && raffle.whatsapp) || org?.phone || '';
+    const digits = String(raw).replace(/\D/g, '');
+    if (!digits) { slot.innerHTML = ''; return; }
+    const msg = encodeURIComponent(
+      I18n.getLang(org) === 'pt'
+        ? `Olá ${org.name}, preciso de ajuda sobre ${raffle ? raffle.title : 'a campanha'}.`
+        : `Hola ${org.name}, necesito ayuda con ${raffle ? raffle.title : 'la actividad'}.`
+    );
+    slot.innerHTML = `
+      <a href="https://wa.me/${digits}?text=${msg}" class="whatsapp-float" target="_blank" rel="noopener noreferrer">
+        <span class="whatsapp-float-copy">
+          <small>${I18n.t(org, 'helpSmall')}</small>
+          <strong>${I18n.t(org, 'helpStrong')}</strong>
+        </span>
+        <span class="whatsapp-float-icon"><i class="bi bi-whatsapp"></i></span>
+      </a>`;
+  }
+
+  function publicNav(UI, org, customDomain) {
+    const base = orgBase(org.slug, customDomain);
+    const home = base || '/';
+    UI.applyBrand(org);
+    UI.renderHeader({
+      mode: 'public',
+      org,
+      homePath: home,
+      consultPath: `${base}/consultar`,
+      historyPath: `${base}/historial`
+    });
+    UI.renderFooter({
+      mode: 'public',
+      org,
+      homePath: home,
+      consultPath: `${base}/consultar`,
+      historyPath: `${base}/historial`
+    });
+    return { base, home };
+  }
+
+  /* ==================== 1. LANDING DE PLATAFORMA ==================== */
+
+  function renderPlatformHome(UI) {
+    UI.applyPlatformShell();
+    UI.renderHeader({ mode: 'platform' });
+    UI.renderFooter({ mode: 'platform' });
+
+    const features = [
+      ['bi-ticket-perforated', 'Boletos en JSON atómico', 'Reservas seguras, selección manual o aleatoria sin colisiones y costo de servidor $0.'],
+      ['bi-palette2', 'White-label real', 'Logo, paleta completa con contraste automático y tienda independiente por organizador.'],
+      ['bi-globe-americas', 'Multipaís y multimoneda', 'Listo para Ecuador, Colombia, Perú, México, Brasil (PT-BR + PIX), Chile y EE. UU.'],
+      ['bi-people', 'Equipos y roles', 'Owner, administrador, operador y solo lectura aislados por organización.'],
+      ['bi-shield-lock', 'Consulta protegida', 'El comprador consulta únicamente boletos pagados con correo y últimos 4 dígitos.'],
+      ['bi-stars', 'Premios instantáneos SHA-256', 'Números sellados criptográficamente antes de abrir ventas y revelados al confirmar pago.']
+    ];
+
+    UI.$app.innerHTML = `
+      <main class="platform-home">
+        <section class="platform-hero py-5 py-lg-6">
+          <div class="container py-lg-4">
+            <div class="row align-items-center g-5">
+              <div class="col-lg-7">
+                <span class="platform-kicker">RIFAPRO LITE · PLATAFORMA MULTI-SAAS</span>
+                <h1 class="platform-title mt-3">Gestiona rifas y sorteos con tu propia marca en cualquier país.</h1>
+                <p class="platform-lead mt-4">Cada organizador opera su tienda white-label, boletos únicos, comprobantes privados, moneda local y equipo de trabajo de forma independiente.</p>
+                <div class="d-flex flex-wrap gap-3 mt-4">
+                  <a class="btn btn-success btn-lg rounded-pill px-4" href="/login" data-link><i class="bi bi-box-arrow-in-right me-2"></i>Ingresar al panel</a>
+                  <a class="btn btn-outline-light btn-lg rounded-pill px-4" href="/o/demo-appnexo" data-link><i class="bi bi-eye me-2"></i>Ver tienda demo</a>
+                </div>
+                <div class="platform-trust-row mt-4">
+                  <span><i class="bi bi-buildings"></i> Multi-organización</span>
+                  <span><i class="bi bi-globe2"></i> ES / PT-BR</span>
+                  <span><i class="bi bi-shield-check"></i> Cero costo fijo</span>
+                </div>
+              </div>
+              <div class="col-lg-5">
+                <div class="platform-hero-card">
+                  <div class="platform-window-bar"><span></span><span></span><span></span><small>Abrir tienda pública</small></div>
+                  <div class="platform-metric-grid mb-3">
+                    <div><small>Países listos</small><strong>7+</strong></div>
+                    <div><small>Aislamiento</small><strong>100%</strong></div>
+                  </div>
+                  <form id="go-org-form" class="p-2">
+                    <label class="form-label small">Ir directo a una organización</label>
+                    <div class="input-group">
+                      <span class="input-group-text bg-transparent text-secondary">/o/</span>
+                      <input class="form-control" id="go-org-slug" placeholder="demo-appnexo" required />
+                      <button class="btn btn-success" type="submit">Abrir</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="funciones" class="platform-section py-5">
+          <div class="container py-lg-4">
+            <div class="platform-section-heading text-center mx-auto">
+              <span class="platform-kicker">UNA SOLA OPERACIÓN</span>
+              <h2>Todo el flujo de venta en un mismo sistema</h2>
+              <p>El organizador controla su negocio; el comprador solo ve la marca y moneda de quien organiza.</p>
+            </div>
+            <div class="row g-4 mt-4">
+              ${features.map((f) => `
+                <div class="col-md-6 col-xl-4">
+                  <article class="platform-feature-card h-100">
+                    <i class="bi ${f[0]}"></i>
+                    <h3>${f[1]}</h3>
+                    <p>${f[2]}</p>
+                  </article>
+                </div>`).join('')}
+            </div>
+          </div>
+        </section>
+      </main>`;
+
+    document.getElementById('go-org-form').onsubmit = (e) => {
+      e.preventDefault();
+      const slug = document.getElementById('go-org-slug').value.trim().toLowerCase();
+      if (slug) UI.navigate(`/o/${encodeURIComponent(slug)}`);
+    };
+  }
+
+  /* ==================== 2. LOGIN ==================== */
+
+  function renderLogin(UI) {
+    UI.applyPlatformShell();
+    UI.renderHeader({ mode: 'platform' });
+    UI.renderFooter({ mode: 'platform' });
+
+    UI.$app.innerHTML = `
+      <main class="simple-page py-5 flex-grow-1 d-flex align-items-center">
+        <div class="container">
+          <div class="narrow-panel panel-card p-4 p-lg-5 mx-auto">
+            <div class="section-icon mb-4"><i class="bi bi-person-lock"></i></div>
+            <span class="eyebrow">RifaPro Lite · Acceso seguro</span>
+            <h1 class="display-6 fw-bold mt-2">Iniciar sesión</h1>
+            <p class="text-secondary">Accede como propietario de plataforma, organizador o colaborador.</p>
+            <div id="loginError" class="alert alert-danger d-none mt-3"></div>
+            <form id="login-form" class="mt-4">
+              <div class="mb-3">
+                <label class="form-label" for="loginEmail">Correo electrónico</label>
+                <input class="form-control form-control-lg" id="loginEmail" name="email" type="email" required autocomplete="username" />
+              </div>
+              <div class="mb-4">
+                <label class="form-label" for="loginPass">Contraseña</label>
+                <input class="form-control form-control-lg" id="loginPass" name="password" type="password" required autocomplete="current-password" />
+              </div>
+              <button id="btn-login" class="btn btn-success btn-lg rounded-pill w-100" type="submit">
+                <i class="bi bi-box-arrow-in-right me-1"></i> Ingresar
+              </button>
+            </form>
+          </div>
+        </div>
+      </main>`;
+
+    document.getElementById('login-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-login');
+      const errBox = document.getElementById('loginError');
+      errBox.classList.add('d-none');
+      btn.disabled = true;
+      try {
+        const fd = new FormData(e.target);
+        const res = await RifaApi.call('auth.login', { email: fd.get('email'), password: fd.get('password') }, { skipAuth: true });
+        RifaApi.setSession(res);
+        UI.toast(`Bienvenido, ${res.user.display_name}`);
+        if (res.user.platform_role === 'owner' && !res.activeOrg) UI.navigate('/platform');
+        else UI.navigate('/admin');
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.classList.remove('d-none');
+        btn.disabled = false;
+      }
+    };
+  }
+
+  /* ==================== 3. STOREFRONT WHITE-LABEL ==================== */
+
+  async function renderStorefront(UI, ctx) {
+    UI.showSpinner();
+    try {
+      const data = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
+      const { organization: org, raffle, recentWinners = [] } = data;
+      RifaApi.registerOrgShard(org.slug, org.api_shard_url);
+      const { base } = publicNav(UI, org, ctx.customDomainMode);
+      renderWaFloat(org, raffle);
+
+      const t = (k) => I18n.t(org, k);
+      const fmt = (v) => I18n.formatMoney(v, org.currency, org.country_code);
+      const country = I18n.getCountry(org.country_code);
+      const checkoutBase = `${base}/checkout`;
+
+      if (!raffle) {
+        UI.$app.innerHTML = `
+          <main class="storefront-shell theme-custom py-5">
+            <section class="container py-5">
+              <div class="storefront-empty text-center mx-auto p-5" style="max-width:680px">
+                <div class="storefront-icon mx-auto mb-3"><i class="bi bi-calendar2-event"></i></div>
+                <h1 class="h2">${UI.esc(org.name)}</h1>
+                <p class="storefront-muted mb-4">Próxima actividad en preparación.</p>
+                <a class="btn btn-brand-outline rounded-pill px-4" href="${base}/historial" data-link>${t('fullHistory')}</a>
+              </div>
+            </section>
+          </main>`;
+        return;
+      }
+
+      const sold = Number(raffle.counts?.s || 0);
+      const total = Number(raffle.total_tickets || 1);
+      const target = Number(raffle.targetLimit || total);
+      const progress = target > 0 ? Math.min(100, Math.max(0, (sold / target) * 100)) : 0;
+      const progressLabel = progress.toLocaleString(country.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const remaining = Math.max(0, Number(raffle.remainingTargetCapacity || 0));
+      const salesOpen = raffle.status === 'active' && remaining > 0;
+      const packages = raffle.packages || [];
+      const prizes = raffle.prizes || [];
+      const gallery = raffle.gallery || [];
+      const mainPrize = prizes[0] || { name: raffle.title, description: raffle.description, image_url: '' };
+      const heroImg = mainPrize.image_url || gallery[0]?.image_url || '';
+      const maxCustom = Math.max(1, Math.min(100, remaining));
+      const tutorial = org.tutorial?.enabled ? I18n.getEmbeddableVideo(org.tutorial.url) : null;
+
+      const btnPkgLabel = raffle.assignment_mode === 'selectable_unique'
+        ? t('btnChoose') : (raffle.assignment_mode === 'mixed_unique' ? t('btnMix') : t('btnBuy'));
+
+      UI.$app.innerHTML = `
+        <main class="storefront-shell theme-custom">
+          ${!salesOpen ? `
+            <section class="container pt-4">
+              <div class="storefront-notice">
+                <div><i class="bi bi-lock-fill me-2"></i><strong>${UI.esc(raffle.status.toUpperCase())}.</strong> Las compras nuevas están deshabilitadas.</div>
+                <a class="btn btn-sm btn-brand-outline rounded-pill" href="${base}/historial" data-link>${t('fullHistory')}</a>
+              </div>
+            </section>` : ''}
+
+          <section class="storefront-hero">
+            <div class="container py-5 py-lg-6">
+              <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                  <div class="storefront-kicker">${UI.esc(org.event_label || 'Actividad')} #${raffle.event_number} · ${UI.esc(raffle.title)}</div>
+                  <h1 class="storefront-title mt-3">${UI.esc(raffle.subtitle || mainPrize.name)}</h1>
+                  <p class="storefront-lead mt-3">${UI.esc(raffle.description || mainPrize.description || t('choosePkgSub'))}</p>
+                  <div class="d-flex flex-wrap gap-2 mt-4">
+                    ${salesOpen ? `<a class="btn btn-brand-primary btn-lg rounded-pill px-4" href="#paquetes"><i class="bi bi-ticket-perforated me-1"></i>${t('buyTickets')}</a>` : ''}
+                    <a class="btn btn-brand-outline btn-lg rounded-pill px-4" href="${base}/consultar" data-link><i class="bi bi-search me-1"></i>${t('lookupBtn')}</a>
+                    ${tutorial?.url ? (tutorial.embeddable
+                      ? `<button id="btn-open-tutorial" class="btn btn-outline-warning btn-lg rounded-pill px-4" type="button"><i class="bi bi-play-circle me-1"></i>${UI.esc(org.tutorial.title)}</button>`
+                      : `<a class="btn btn-outline-warning btn-lg rounded-pill px-4" href="${UI.esc(tutorial.url)}" target="_blank" rel="noopener"><i class="bi bi-play-circle me-1"></i>${UI.esc(org.tutorial.title)}</a>`) : ''}
+                  </div>
+                  <div class="storefront-trust-row mt-4">
+                    <span><i class="bi bi-shield-check"></i> ${t('trustVerified')}</span>
+                    <span><i class="bi bi-ticket-perforated"></i> ${t('trustUnique')}</span>
+                    <span><i class="bi bi-clock-history"></i> ${t('trustHistory')}</span>
+                  </div>
+                </div>
+                <div class="col-lg-6">
+                  <div class="storefront-prize-card">
+                    ${heroImg
+                      ? `<img src="${UI.esc(heroImg)}" alt="${UI.esc(mainPrize.name)}" class="storefront-hero-image" />`
+                      : `<div class="storefront-hero-placeholder"><i class="bi bi-gift"></i></div>`}
+                    <div class="p-4 p-lg-5">
+                      <span class="storefront-chip">${t('mainPrize')}</span>
+                      <h2 class="h2 mt-3 mb-2">${UI.esc(mainPrize.name)}</h2>
+                      <p class="storefront-muted mb-0">${UI.esc(mainPrize.description || raffle.description || '')}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="container pb-5">
+            <div class="storefront-progress-card">
+              <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                <div>
+                  <div class="storefront-kicker">${t('progressKicker')}</div>
+                  <h2 class="h3 mt-2 mb-0">${progressLabel}% ${t('soldLabel')}</h2>
+                </div>
+                <div class="small storefront-muted"><strong>${sold.toLocaleString(country.locale)}</strong> / ${target.toLocaleString(country.locale)}</div>
+              </div>
+              <div class="storefront-progress"><span style="width:${progress.toFixed(2)}%"></span></div>
+              <p class="storefront-muted small mt-3 mb-0">${t('progressNote')}</p>
+            </div>
+          </section>
+
+          <section id="paquetes" class="storefront-section">
+            <div class="container py-5">
+              <div class="text-center storefront-section-heading mx-auto">
+                <div class="storefront-kicker">${t('quickBuy')}</div>
+                <h2 class="display-6 fw-bold mt-2">${t('choosePkg')}</h2>
+                <p class="storefront-muted">${t('choosePkgSub')}</p>
+              </div>
+              <div class="row g-3 justify-content-center mt-3">
+                ${packages.map((pkg) => {
+                  const qty = Number(pkg.quantity);
+                  const canBuy = salesOpen && qty <= remaining;
+                  return `
+                    <div class="col-sm-6 col-lg-3">
+                      <article class="storefront-package-card h-100 ${pkg.badge ? 'featured' : ''}">
+                        ${pkg.badge ? `<span class="storefront-package-badge">${UI.esc(pkg.badge)}</span>` : ''}
+                        <i class="bi bi-ticket-perforated storefront-package-icon"></i>
+                        <div class="fw-bold mt-3">×${qty} ${qty === 1 ? t('ticketSing') : t('ticketPlur')}</div>
+                        <div class="storefront-package-price mt-3">${fmt(pkg.price)}</div>
+                        <div class="storefront-muted small">${fmt(Number(pkg.price) / qty)} ${t('perNumber')}</div>
+                        ${canBuy
+                          ? `<a class="btn btn-brand-primary rounded-pill w-100 mt-4" href="${checkoutBase}?packageId=${encodeURIComponent(pkg.package_id)}&quantity=${qty}" data-link>${btnPkgLabel}</a>`
+                          : `<button class="btn btn-outline-secondary rounded-pill w-100 mt-4" disabled>${salesOpen ? `Max ${remaining}` : 'Cerrado'}</button>`}
+                      </article>
+                    </div>`;
+                }).join('')}
+              </div>
+
+              ${salesOpen ? `
+                <div class="storefront-custom-quantity mx-auto mt-4">
+                  <div class="row g-3 align-items-center">
+                    <div class="col-md-5">
+                      <div class="fw-bold">${t('customQty')}</div>
+                      <div class="storefront-muted small" id="sf-custom-total">${fmt(raffle.ticket_price)}</div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="quantity-control">
+                        <button type="button" class="btn-qty" id="sf-qty-minus">−</button>
+                        <input id="sf-custom-qty" type="number" min="1" max="${maxCustom}" value="1" />
+                        <button type="button" class="btn-qty" id="sf-qty-plus">+</button>
+                      </div>
+                    </div>
+                    <div class="col-md-3">
+                      <button type="button" id="sf-custom-go" class="btn btn-brand-primary rounded-pill w-100">${t('continueBtn')}</button>
+                    </div>
+                  </div>
+                </div>` : ''}
+            </div>
+          </section>
+
+          ${(prizes.length || gallery.length) ? `
+            <section class="storefront-section storefront-section-alt">
+              <div class="container py-5">
+                <div class="text-center storefront-section-heading mx-auto">
+                  <div class="storefront-kicker">${t('prizesKicker')}</div>
+                  <h2 class="display-6 fw-bold mt-2">${t('prizesTitle')}</h2>
+                </div>
+                ${prizes.length ? `
+                  <div class="row g-3 mt-3 justify-content-center">
+                    ${prizes.map((pr, idx) => `
+                      <div class="col-md-6 col-lg-4">
+                        <article class="storefront-info-card h-100">
+                          ${pr.image_url ? `<img src="${UI.esc(pr.image_url)}" alt="${UI.esc(pr.name)}" class="storefront-card-image" loading="lazy" />` : ''}
+                          <div class="p-4">
+                            <span class="storefront-chip">${idx === 0 ? t('mainPrize') : UI.esc(String(pr.prize_type || 'PREMIO').toUpperCase())}</span>
+                            <h3 class="h4 mt-3">${UI.esc(pr.name)}</h3>
+                            <p class="storefront-muted mb-0">${UI.esc(pr.description || '')}</p>
+                          </div>
+                        </article>
+                      </div>`).join('')}
+                  </div>` : ''}
+                ${gallery.length ? `
+                  <div id="storefrontPrizeCarousel" class="carousel slide storefront-prize-carousel mt-4" data-bs-ride="carousel" data-bs-interval="5000">
+                    ${gallery.length > 1 ? `<div class="carousel-indicators">${gallery.map((_, i) => `<button type="button" data-bs-target="#storefrontPrizeCarousel" data-bs-slide-to="${i}" class="${i === 0 ? 'active' : ''}"></button>`).join('')}</div>` : ''}
+                    <div class="carousel-inner">
+                      ${gallery.map((g, i) => `
+                        <div class="carousel-item ${i === 0 ? 'active' : ''}">
+                          <img src="${UI.esc(g.image_url)}" class="d-block w-100 storefront-prize-carousel-image" alt="${UI.esc(g.alt_text || raffle.title)}" loading="${i === 0 ? 'eager' : 'lazy'}" />
+                          <div class="carousel-caption storefront-prize-carousel-caption">
+                            <span>${i === 0 ? t('mainPrize') : `#${i + 1}`}</span>
+                            <h3>${UI.esc(g.caption || mainPrize.name)}</h3>
+                          </div>
+                        </div>`).join('')}
+                    </div>
+                    ${gallery.length > 1 ? `
+                      <button class="carousel-control-prev" type="button" data-bs-target="#storefrontPrizeCarousel" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span></button>
+                      <button class="carousel-control-next" type="button" data-bs-target="#storefrontPrizeCarousel" data-bs-slide="next"><span class="carousel-control-next-icon"></span></button>` : ''}
+                  </div>` : ''}
+              </div>
+            </section>` : ''}
+
+          ${raffle.instantPrizes?.visible && raffle.instantPrizes.totalCount > 0 ? `
+            <section class="storefront-section instant-prize-public-section" id="premios-instantaneos">
+              <div class="container py-5">
+                <div class="text-center storefront-section-heading mx-auto">
+                  <div class="storefront-kicker"><i class="bi bi-lightning-charge-fill me-1"></i>${t('instantKicker')}</div>
+                  <h2 class="display-6 fw-bold mt-2">${t('instantTitle')}</h2>
+                  <p class="storefront-muted">${t('instantSub')}</p>
+                </div>
+                <div class="instant-prize-summary mx-auto mt-4">
+                  <span><strong>${raffle.instantPrizes.wonCount}</strong> ${t('wonCount')}</span>
+                  <span><strong>${raffle.instantPrizes.totalCount}</strong> ${t('totalInstant')}</span>
+                  ${raffle.instantPrizes.commitment ? `<span title="SHA-256"><i class="bi bi-shield-lock me-1"></i><code>${UI.esc(raffle.instantPrizes.commitment.slice(0, 12))}…</code></span>` : ''}
+                </div>
+                ${raffle.instantPrizes.items.length ? `
+                  <div class="row g-3 mt-3 justify-content-center">
+                    ${raffle.instantPrizes.items.map((it) => `
+                      <div class="col-6 col-md-4 col-lg-3">
+                        <article class="instant-prize-public-card h-100 ${it.won ? 'is-won' : ''} p-3">
+                          <span class="storefront-kicker">${it.won ? 'GANADO' : 'DISPONIBLE'}</span>
+                          <div class="instant-prize-number mt-2">#${UI.esc(it.ticketDisplay)}</div>
+                          <strong class="d-block mt-2">${UI.esc(it.rewardName)}</strong>
+                          ${it.rewardValue ? `<small class="storefront-muted">${fmt(it.rewardValue)}</small>` : ''}
+                        </article>
+                      </div>`).join('')}
+                  </div>` : ''}
+              </div>
+            </section>` : ''}
+
+          <section id="como-funciona" class="storefront-section">
+            <div class="container py-5">
+              <div class="text-center storefront-section-heading mx-auto">
+                <div class="storefront-kicker">${t('howKicker')}</div>
+                <h2 class="display-6 fw-bold mt-2">${t('howTitle')}</h2>
+              </div>
+              <div class="row g-3 mt-3">
+                ${[
+                  ['1', t('step1Title'), t('step1Copy'), 'bi-ticket-perforated'],
+                  ['2', t('step2Title'), t('step2Copy'), 'bi-wallet2'],
+                  ['3', t('step3Title'), t('step3Copy'), 'bi-search']
+                ].map((s) => `
+                  <div class="col-md-4">
+                    <article class="storefront-step-card h-100">
+                      <span class="storefront-step-number">${s[0]}</span><i class="bi ${s[3]}"></i>
+                      <h3 class="h5 mt-3">${s[1]}</h3>
+                      <p class="storefront-muted mb-0">${s[2]}</p>
+                    </article>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </section>
+
+          <section class="storefront-section storefront-section-alt">
+            <div class="container py-5">
+              <div class="row g-4 align-items-center">
+                <div class="col-lg-5">
+                  <div class="storefront-kicker">${t('lookupKicker')}</div>
+                  <h2 class="display-6 fw-bold mt-2">${t('lookupTitle')}</h2>
+                  <p class="storefront-muted">${t('lookupCopy')}</p>
+                </div>
+                <div class="col-lg-7">
+                  <form id="sf-lookup-form" class="storefront-lookup-card">
+                    <div class="row g-3">
+                      <div class="col-md-7"><label class="form-label">${t('emailLabel')}</label><input class="form-control" name="email" type="email" required /></div>
+                      <div class="col-md-5"><label class="form-label">${t('last4Label')}</label><input class="form-control" name="documentLast4" maxlength="4" minlength="4" required /></div>
+                      <div class="col-12"><button class="btn btn-brand-primary rounded-pill px-4" type="submit"><i class="bi bi-search me-1"></i>${t('lookupBtn')}</button></div>
+                    </div>
+                    <div id="sf-lookup-out" class="mt-3"></div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="storefront-section">
+            <div class="container py-5">
+              <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                <div><div class="storefront-kicker">${t('recentWinnersKicker')}</div><h2 class="display-6 fw-bold mt-2 mb-0">${t('recentWinnersTitle')}</h2></div>
+                <a class="btn btn-brand-outline rounded-pill px-4" href="${base}/historial" data-link>${t('fullHistory')}</a>
+              </div>
+              ${recentWinners.length ? `
+                <div class="row g-3">
+                  ${recentWinners.map((w) => `
+                    <div class="col-md-6 col-lg-4">
+                      <article class="storefront-winner-card h-100">
+                        ${w.prize_image_url ? `<img src="${UI.esc(w.prize_image_url)}" alt="${UI.esc(w.prize_name)}" class="storefront-card-image" />` : ''}
+                        <div class="p-4">
+                          <div class="storefront-kicker">${UI.esc(org.event_label || 'Actividad')} #${w.event_number}</div>
+                          <h3 class="h5 mt-2">${UI.esc(w.prize_name)}</h3>
+                          <p class="mb-1"><strong>${UI.esc(w.public_name)}</strong></p>
+                          <p class="storefront-muted small">#${UI.esc(w.ticket_number)} · ${UI.esc([w.city, w.province].filter(Boolean).join(', ') || w.raffle_title)}</p>
+                          ${w.evidence_url ? `<a class="btn btn-sm btn-brand-primary rounded-pill mt-2" href="${UI.esc(w.evidence_url)}" target="_blank" rel="noopener"><i class="bi bi-play-circle me-1"></i>Ver entrega</a>` : ''}
+                        </div>
+                      </article>
+                    </div>`).join('')}
+                </div>` : `<div class="storefront-empty text-center p-4"><p class="storefront-muted mb-0">${t('noWinnersYet')}</p></div>`}
+            </div>
+          </section>
+        </main>`;
+
+      if (tutorial?.embeddable) {
+        const btnTut = document.getElementById('btn-open-tutorial');
+        if (btnTut) {
+          btnTut.onclick = () => UI.openModal(org.tutorial.title, `<div class="ratio ratio-16x9 bg-black rounded-3 overflow-hidden"><iframe src="${UI.esc(tutorial.embedUrl)}" allowfullscreen></iframe></div>`);
+        }
+      }
+
+      if (salesOpen) {
+        const $qty = document.getElementById('sf-custom-qty');
+        const $tot = document.getElementById('sf-custom-total');
+        const syncCustom = (val) => {
+          const n = Math.max(1, Math.min(maxCustom, Number(val || 1)));
+          $qty.value = n;
+          $tot.textContent = fmt(n * Number(raffle.ticket_price));
+        };
+        document.getElementById('sf-qty-minus').onclick = () => syncCustom(Number($qty.value) - 1);
+        document.getElementById('sf-qty-plus').onclick = () => syncCustom(Number($qty.value) + 1);
+        $qty.oninput = () => syncCustom($qty.value);
+        document.getElementById('sf-custom-go').onclick = () => {
+          UI.navigate(`${checkoutBase}?quantity=${encodeURIComponent($qty.value)}`);
+        };
+      }
+
+      document.getElementById('sf-lookup-form').onsubmit = async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const $out = document.getElementById('sf-lookup-out');
+        $out.innerHTML = '<div class="small storefront-muted">Buscando…</div>';
+        try {
+          const res = await RifaApi.call('public.lookup', {
+            orgSlug: org.slug, email: fd.get('email'), documentLast4: fd.get('documentLast4')
+          }, { skipAuth: true });
+          if (!res.orders.length) { $out.innerHTML = '<div class="alert alert-secondary mb-0">Sin boletos confirmados con esos datos.</div>'; return; }
+          $out.innerHTML = res.orders.map((o) => `
+            <div class="p-3 rounded-3 border mt-2">
+              <strong>${UI.esc(o.raffle_title)}</strong> · <span class="small storefront-muted">${UI.esc(o.order_code)}</span>
+              <div class="d-flex flex-wrap gap-2 mt-2">${o.tickets.map((tk) => `<span class="ticket-number-chip">${UI.esc(tk)}</span>`).join('')}</div>
+            </div>`).join('');
+        } catch (err) {
+          $out.innerHTML = `<div class="alert alert-danger mb-0">${UI.esc(err.message)}</div>`;
+        }
+      };
+    } catch (err) {
+      UI.applyPlatformShell();
+      UI.renderHeader({ mode: 'platform' });
+      UI.$app.innerHTML = `<main class="simple-page py-5"><div class="container"><div class="panel-card p-5 text-center"><h2>No disponible</h2><p class="text-secondary">${UI.esc(err.message)}</p></div></div></main>`;
+    }
+  }
+
+  /* ==================== 4. CHECKOUT WHITE-LABEL ==================== */
+
+  async function renderCheckout(UI, ctx) {
+    UI.showSpinner();
+    try {
+      const data = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
+      const { organization: org, raffle, paymentMethods } = data;
+      RifaApi.registerOrgShard(org.slug, org.api_shard_url);
+      const { base, home } = publicNav(UI, org, ctx.customDomainMode);
+      renderWaFloat(org, raffle);
+
+      if (!raffle || raffle.status !== 'active' || raffle.remainingTargetCapacity < 1) {
+        UI.toast('Esta actividad no acepta nuevas compras.', true);
+        return UI.navigate(home);
+      }
+
+      const t = (k) => I18n.t(org, k);
+      const fmt = (v) => I18n.formatMoney(v, org.currency, org.country_code);
+      const country = I18n.getCountry(org.country_code);
+      const qs = new URLSearchParams(window.location.search);
+      const reqPkgId = qs.get('packageId') || '';
+      const pkgObj = (raffle.packages || []).find((p) => p.package_id === reqPkgId) || null;
+      const quantity = pkgObj ? Number(pkgObj.quantity) : Math.max(1, Math.min(100, Number(qs.get('quantity') || 1)));
+      const subtotal = pkgObj ? Number(pkgObj.price) : quantity * Number(raffle.ticket_price);
+      const pkgLabel = pkgObj ? pkgObj.name : `${quantity} ${quantity === 1 ? t('ticketSing') : t('ticketPlur')}`;
+
+      const mode = raffle.assignment_mode || 'random_unique';
+      const allowManual = mode !== 'random_unique';
+      const requireManual = mode === 'selectable_unique';
+
+      const state = {
+        allocation: requireManual ? 'manual' : 'automatic',
+        holdToken: sessionStorage.getItem(`hold_${raffle.raffle_uid}`) || '',
+        selectedNumbers: [],
+        holdExpiresAt: null,
+        gridFrom: Number(raffle.start_number || 0),
+        gridLimit: 100
+      };
+
+      UI.$app.innerHTML = `
+        <main class="checkout-page py-5">
+          <div class="container">
+            <div class="mb-4">
+              <a href="${home}#paquetes" data-link class="back-link"><i class="bi bi-arrow-left"></i> ${t('backToPackages')}</a>
+              <h1 class="display-6 fw-bold mt-3">${t('checkoutTitle')}</h1>
+              <p class="text-secondary mb-0">${t('checkoutSub')}</p>
+            </div>
+
+            <div id="checkoutAlert" class="alert alert-danger d-none"></div>
+
+            <form id="checkoutForm">
+              <div class="row g-4 align-items-start">
+                <div class="col-lg-7">
+                  ${allowManual ? `
+                    <section class="panel-card p-4 p-lg-5 mb-4">
+                      <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="section-icon"><i class="bi bi-grid-3x3-gap"></i></div>
+                        <div>
+                          <span class="eyebrow">${UI.esc(raffle.title)}</span>
+                          <h2 class="h3 mb-1">${t('yourNumbers')}</h2>
+                        </div>
+                      </div>
+                      ${mode === 'mixed_unique' ? `
+                        <div class="ticket-allocation-choice mb-4">
+                          <label class="ticket-allocation-option"><input type="radio" name="allocationChoice" value="automatic" checked /><span><i class="bi bi-shuffle me-1"></i>${t('autoMode')}</span></label>
+                          <label class="ticket-allocation-option"><input type="radio" name="allocationChoice" value="manual" /><span><i class="bi bi-hand-index-thumb me-1"></i>${t('manualMode')}</span></label>
+                        </div>` : ''}
+                      <div id="manualTicketBox" class="${mode === 'mixed_unique' ? 'd-none' : ''}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                          <div><strong id="tkCount">0</strong> / <strong>${quantity}</strong></div>
+                          <div class="small text-secondary"><i class="bi bi-hourglass-split me-1"></i><span id="tkCountdown">—</span></div>
+                        </div>
+                        <div class="ticket-selection-actions mb-3">
+                          <button class="btn btn-sm btn-outline-success rounded-pill" type="button" id="btnRandomFill"><i class="bi bi-shuffle me-1"></i>${t('randomFill')}</button>
+                          <button class="btn btn-sm btn-outline-secondary rounded-pill" type="button" id="btnClearHolds"><i class="bi bi-x-circle me-1"></i>${t('clearSel')}</button>
+                        </div>
+                        <div class="ticket-selector-toolbar mb-3">
+                          <button class="btn btn-sm btn-outline-secondary rounded-pill" type="button" id="tkPrev"><i class="bi bi-chevron-left"></i> ${t('prev')}</button>
+                          <div class="input-group ticket-search-group">
+                            <input class="form-control" id="tkJump" inputmode="numeric" placeholder="${t('searchNum')}" />
+                            <button class="btn btn-outline-secondary" type="button" id="tkJumpBtn">${t('go')}</button>
+                          </div>
+                          <button class="btn btn-sm btn-outline-secondary rounded-pill" type="button" id="tkNext">${t('next')} <i class="bi bi-chevron-right"></i></button>
+                        </div>
+                        <div id="tkGrid" class="ticket-selection-grid"></div>
+                        <div id="tkPills" class="ticket-selection-summary mt-3"></div>
+                      </div>
+                    </section>` : ''}
+
+                  <section class="panel-card p-4 p-lg-5">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                      <div class="section-icon"><i class="bi bi-person-vcard"></i></div>
+                      <div><h2 class="h3 mb-1">${t('buyerData')}</h2><p class="text-secondary mb-0">${UI.esc(country.name)} · ${UI.esc(org.currency)}</p></div>
+                    </div>
+                    <div class="row g-3">
+                      <div class="col-md-6"><label class="form-label">${t('firstName')} *</label><input class="form-control form-control-lg" name="firstName" required minlength="2" /></div>
+                      <div class="col-md-6"><label class="form-label">${t('lastName')} *</label><input class="form-control form-control-lg" name="lastName" required minlength="2" /></div>
+                      <div class="col-12"><label class="form-label">${UI.esc(country.docLabel)} *</label><input class="form-control form-control-lg" name="idNumber" placeholder="${UI.esc(country.docPlaceholder)}" required /></div>
+                      <div class="col-md-6"><label class="form-label">${t('whatsapp')} (${UI.esc(org.phone_prefix || country.phonePrefix)}) *</label><input class="form-control form-control-lg" name="phone" placeholder="${UI.esc(org.phone_prefix || country.phonePrefix)}..." required /></div>
+                      <div class="col-md-6"><label class="form-label">${t('emailLabel')} *</label><input class="form-control form-control-lg" name="email" type="email" required /></div>
+                      <div class="col-md-6"><label class="form-label">${UI.esc(country.regionLabel)} *</label><input class="form-control form-control-lg" name="province" required /></div>
+                      <div class="col-md-6"><label class="form-label">${UI.esc(country.cityLabel)} *</label><input class="form-control form-control-lg" name="city" required /></div>
+                      <div class="col-12"><label class="form-label">${t('address')} *</label><input class="form-control form-control-lg" name="address" required minlength="4" /></div>
+                    </div>
+                  </section>
+
+                  <section class="panel-card p-4 p-lg-5 mt-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                      <div class="section-icon"><i class="bi bi-wallet2"></i></div>
+                      <div><h2 class="h3 mb-1">${t('paymentMethod')}</h2><p class="text-secondary mb-0">${UI.esc(country.paymentHint)}</p></div>
+                    </div>
+                    <div class="vstack gap-3" id="pmOptions">
+                      ${paymentMethods.map((pm, idx) => `
+                        <label class="payment-option ${idx === 0 ? 'selected' : ''}" data-pm-card="${UI.esc(pm.method_id)}">
+                          <input type="radio" name="paymentMethodId" value="${UI.esc(pm.method_id)}" ${idx === 0 ? 'checked' : ''} />
+                          <span class="payment-radio"></span>
+                          <span class="payment-method-logo-placeholder"><i class="bi bi-${pm.type === 'wallet_qr' ? 'qr-code' : (pm.type === 'payment_link' ? 'link-45deg' : 'bank')}"></i></span>
+                          <span class="flex-grow-1">
+                            <strong>${UI.esc(pm.name)}</strong>
+                            ${pm.description ? `<small>${UI.esc(pm.description)}</small>` : ''}
+                            ${pm.bank_name ? `<small>${UI.esc(pm.bank_name)} ${pm.account_type ? '· ' + UI.esc(pm.account_type) : ''}</small>` : ''}
+                          </span>
+                          <i class="bi bi-check-circle-fill"></i>
+                        </label>`).join('')}
+                    </div>
+                  </section>
+                </div>
+
+                <div class="col-lg-5">
+                  <aside class="panel-card order-summary p-4 p-lg-5 sticky-lg-top">
+                    <h2 class="h3 mb-4">${t('yourOrder')}</h2>
+                    <div class="summary-prize">
+                      <i class="bi bi-gift-fill"></i>
+                      <div><small>${UI.esc(org.name)}</small><strong>${UI.esc(raffle.title)}</strong></div>
+                    </div>
+                    <div class="summary-row mt-4"><span>${t('pkgLabel')}</span><strong>${UI.esc(pkgLabel)}</strong></div>
+                    <div class="summary-row"><span>${t('qtyLabel')}</span><strong>${quantity}</strong></div>
+                    <div class="summary-row total"><span>${t('totalLabel')}</span><strong>${fmt(subtotal)}</strong></div>
+                    <div class="bank-preview mt-4" id="pmPreview">
+                      <small>${t('paymentMethod')}</small>
+                      <strong id="pmPrevName">${UI.esc(paymentMethods[0]?.name || '—')}</strong>
+                      <span id="pmPrevDetail">${UI.esc(paymentMethods[0]?.bank_name || paymentMethods[0]?.description || '')}</span>
+                    </div>
+                    <div class="form-check mt-4">
+                      <input class="form-check-input" type="checkbox" id="acceptTerms" required />
+                      <label class="form-check-label small" for="acceptTerms">${t('termsText')}</label>
+                    </div>
+                    <button id="btnSubmitOrder" class="btn btn-success btn-lg w-100 rounded-pill mt-4" type="submit">
+                      <i class="bi bi-lock-fill me-1"></i> ${t('ctaReserve')}
+                    </button>
+                  </aside>
+                </div>
+              </div>
+            </form>
+          </div>
+        </main>`;
+
+      // Métodos de pago interactivos
+      document.querySelectorAll('#pmOptions .payment-option').forEach((label) => {
+        label.onclick = () => {
+          document.querySelectorAll('#pmOptions .payment-option').forEach((l) => l.classList.remove('selected'));
+          label.classList.add('selected');
+          const id = label.dataset.pmCard;
+          const pm = paymentMethods.find((m) => m.method_id === id);
+          if (pm) {
+            document.getElementById('pmPrevName').textContent = pm.name;
+            document.getElementById('pmPrevDetail').textContent = pm.bank_name || pm.description || '';
+          }
+        };
+      });
+
+      // Selector de boletos
+      if (allowManual) {
+        const $grid = document.getElementById('tkGrid');
+        const $pills = document.getElementById('tkPills');
+        const $count = document.getElementById('tkCount');
+        const $cd = document.getElementById('tkCountdown');
+
+        const paintPills = () => {
+          $count.textContent = String(state.selectedNumbers.length);
+          $pills.innerHTML = state.selectedNumbers.map((n) => `<span class="ticket-selection-chip">${String(n).padStart(raffle.number_width, '0')}</span>`).join('');
+        };
+
+        const runCountdown = () => {
+          UI.clearTimers();
+          if (!state.holdExpiresAt || !state.selectedNumbers.length) { $cd.textContent = '—'; return; }
+          UI.setTimer(() => {
+            const sec = Math.max(0, Math.floor((new Date(state.holdExpiresAt).getTime() - Date.now()) / 1000));
+            if (sec <= 0) {
+              UI.clearTimers();
+              state.selectedNumbers = [];
+              state.holdExpiresAt = null;
+              paintPills();
+              $cd.textContent = 'Expirado';
+              loadGrid();
+            } else {
+              $cd.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+            }
+          }, 1000);
+        };
+
+        const loadGrid = async () => {
+          $grid.innerHTML = '<div class="small text-secondary">Cargando…</div>';
+          const av = await RifaApi.call('public.tickets', {
+            orgSlug: org.slug, raffleUid: raffle.raffle_uid, from: state.gridFrom, limit: state.gridLimit, holdToken: state.holdToken || undefined
+          }, { skipAuth: true });
+          state.selectedNumbers = av.myHeldNumbers || [];
+          state.holdExpiresAt = av.myHoldExpiresAt || null;
+          paintPills();
+          runCountdown();
+          document.getElementById('tkPrev').disabled = state.gridFrom <= av.start;
+          document.getElementById('tkNext').disabled = !av.hasMore;
+
+          $grid.innerHTML = av.items.map((it) => {
+            const cls = it.s === 'mine' ? 'selected' : (it.s === '0' ? '' : (it.s === '1' ? 'held' : 'unavailable'));
+            const dis = it.s !== '0' && it.s !== 'mine' ? 'disabled' : '';
+            return `<button type="button" class="ticket-select-button ${cls}" data-num="${it.n}" ${dis}>${UI.esc(it.d)}</button>`;
+          }).join('');
+
+          $grid.querySelectorAll('.ticket-select-button:not(:disabled)').forEach((btn) => {
+            btn.onclick = async () => {
+              const num = Number(btn.dataset.num);
+              let next = [...state.selectedNumbers];
+              if (next.includes(num)) next = next.filter((x) => x !== num);
+              else {
+                if (next.length >= quantity) return UI.toast(`Máximo ${quantity} boleto(s) para este pedido.`, true);
+                next.push(num);
+              }
+              try {
+                const r = await RifaApi.call('public.hold.replace', {
+                  orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: next, holdToken: state.holdToken || undefined
+                }, { skipAuth: true });
+                state.holdToken = r.holdToken;
+                sessionStorage.setItem(`hold_${raffle.raffle_uid}`, r.holdToken);
+                loadGrid();
+              } catch (err) { UI.toast(err.message, true); }
+            };
+          });
+        };
+
+        document.querySelectorAll('input[name="allocationChoice"]').forEach((rad) => {
+          rad.onchange = () => {
+            state.allocation = rad.value;
+            document.getElementById('manualTicketBox').classList.toggle('d-none', rad.value !== 'manual');
+            if (rad.value === 'manual') loadGrid();
+          };
+        });
+
+        document.getElementById('tkPrev').onclick = () => { state.gridFrom = Math.max(Number(raffle.start_number || 0), state.gridFrom - state.gridLimit); loadGrid(); };
+        document.getElementById('tkNext').onclick = () => { state.gridFrom += state.gridLimit; loadGrid(); };
+        document.getElementById('tkJumpBtn').onclick = () => {
+          const n = Number(document.getElementById('tkJump').value);
+          if (!isNaN(n)) { state.gridFrom = Math.max(Number(raffle.start_number || 0), Math.floor(n / state.gridLimit) * state.gridLimit); loadGrid(); }
+        };
+        document.getElementById('btnRandomFill').onclick = async () => {
+          try {
+            const r = await RifaApi.call('public.hold.randomFill', {
+              orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: state.selectedNumbers, targetCount: quantity, holdToken: state.holdToken || undefined
+            }, { skipAuth: true });
+            state.holdToken = r.holdToken;
+            sessionStorage.setItem(`hold_${raffle.raffle_uid}`, r.holdToken);
+            loadGrid();
+          } catch (err) { UI.toast(err.message, true); }
+        };
+        document.getElementById('btnClearHolds').onclick = async () => {
+          if (state.holdToken) await RifaApi.call('public.hold.release', { orgSlug: org.slug, raffleUid: raffle.raffle_uid, holdToken: state.holdToken }, { skipAuth: true }).catch(() => {});
+          state.selectedNumbers = [];
+          loadGrid();
+        };
+
+        if (requireManual) loadGrid();
+      }
+
+      document.getElementById('checkoutForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const alertBox = document.getElementById('checkoutAlert');
+        alertBox.classList.add('d-none');
+        const useManual = allowManual && (requireManual || state.allocation === 'manual');
+        if (useManual && state.selectedNumbers.length !== quantity) {
+          alertBox.textContent = `Selecciona exactamente ${quantity} boleto(s) o cambia a modo automático.`;
+          alertBox.classList.remove('d-none');
+          return;
+        }
+        const btn = document.getElementById('btnSubmitOrder');
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${t('processing')}`;
+        try {
+          const fd = new FormData(e.target);
+          const created = await RifaApi.call('public.order.create', {
+            orgSlug: org.slug,
+            raffleUid: raffle.raffle_uid,
+            packageId: pkgObj ? pkgObj.package_id : null,
+            quantity,
+            selectedTicketNumbers: useManual ? state.selectedNumbers : [],
+            ticketHoldToken: useManual ? (state.holdToken || null) : null,
+            paymentMethodId: fd.get('paymentMethodId'),
+            customer: {
+              firstName: fd.get('firstName'), lastName: fd.get('lastName'),
+              idNumber: fd.get('idNumber'), phone: fd.get('phone'),
+              email: fd.get('email'), province: fd.get('province'),
+              city: fd.get('city'), address: fd.get('address')
+            }
+          }, { skipAuth: true });
+          sessionStorage.removeItem(`hold_${raffle.raffle_uid}`);
+          UI.navigate(`${base}/pedido/${encodeURIComponent(created.orderCode)}`);
+        } catch (err) {
+          alertBox.textContent = err.message;
+          alertBox.classList.remove('d-none');
+          btn.disabled = false;
+          btn.innerHTML = `<i class="bi bi-lock-fill me-1"></i> ${t('ctaReserve')}`;
+        }
+      };
+    } catch (err) {
+      UI.toast(err.message, true);
+      UI.navigate('/');
+    }
+  }
+
+  /* ==================== 5. PEDIDO + COMPROBANTE + WHATSAPP ==================== */
+
+  async function renderOrder(UI, ctx) {
+    UI.showSpinner();
+    try {
+      const [boot, order] = await Promise.all([
+        RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true }),
+        RifaApi.call('public.order.get', { orgSlug: ctx.orgSlug, domain: ctx.domain, orderCode: ctx.orderCode }, { skipAuth: true })
+      ]);
+      const org = boot.organization;
+      const { base } = publicNav(UI, org, ctx.customDomainMode);
+      renderWaFloat(org, boot.raffle);
+
+      const t = (k) => I18n.t(org, k);
+      const fmt = (v) => I18n.formatMoney(v, order.currency || org.currency, org.country_code);
+      const stMap = {
+        pending_payment: [t('stPending'), 'warning', 'clock-history'],
+        payment_uploaded: [t('stUploaded'), 'info', 'hourglass-split'],
+        paid: [t('stPaid'), 'success', 'patch-check-fill'],
+        cancelled: [t('stCancelled'), 'danger', 'x-circle-fill'],
+        expired: [t('stExpired'), 'secondary', 'clock-fill']
+      };
+      const [stTitle, stColor, stIcon] = stMap[order.status] || [order.status, 'secondary', 'info-circle'];
+      const pm = order.paymentMethod;
+      const waDigits = String(order.whatsapp || org.phone || '').replace(/\D/g, '');
+      const waText = encodeURIComponent(`Hola ${org.name}, envío mi pedido ${order.order_code} (${order.quantity} boletos: ${order.ticket_numbers.join(', ')}) por ${fmt(order.subtotal)}.`);
+      const waUrl = waDigits ? `https://wa.me/${waDigits}?text=${waText}` : '';
+
+      UI.$app.innerHTML = `
+        <main class="order-page py-5">
+          <div class="container">
+            <div class="order-status-header text-center mx-auto">
+              <div class="status-icon text-bg-${stColor}"><i class="bi bi-${stIcon}"></i></div>
+              <span class="eyebrow">${t('orderStatusKicker')} · ${UI.esc(order.order_code)}</span>
+              <h1 class="display-5 fw-bold mt-2">${UI.esc(stTitle)}</h1>
+              <p class="text-secondary">${UI.esc(order.raffle_title)}</p>
+            </div>
+
+            <div class="row g-4 mt-3 align-items-start">
+              <div class="col-lg-7">
+                <section class="panel-card p-4 p-lg-5">
+                  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+                    <div>
+                      <span class="eyebrow">${t('yourNumbers')}</span>
+                      <h2 class="h3 mt-2 mb-0">${order.quantity} ${order.quantity === 1 ? t('ticketSing') : t('ticketPlur')}</h2>
+                    </div>
+                    <button class="btn btn-outline-light rounded-pill btn-sm" id="btnCopyTickets" type="button"><i class="bi bi-copy me-1"></i>${t('copyNumbers')}</button>
+                  </div>
+                  <div class="ticket-number-grid mt-4">${order.ticket_numbers.map((tk) => `<span>${UI.esc(tk)}</span>`).join('')}</div>
+                  <div class="summary-row total mt-4"><span>${t('totalLabel')}</span><strong>${fmt(order.subtotal)}</strong></div>
+                </section>
+
+                ${['pending_payment', 'payment_uploaded'].includes(order.status) ? `
+                  <section class="panel-card p-4 p-lg-5 mt-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                      <div class="section-icon"><i class="bi bi-receipt"></i></div>
+                      <div><h2 class="h3 mb-1">${t('uploadTitle')}</h2></div>
+                    </div>
+                    <form id="proofForm">
+                      <div class="mb-3"><label class="form-label">${t('uploadRef')} *</label><input class="form-control form-control-lg" name="reference" value="${UI.esc(order.payment_ref || '')}" required minlength="3" /></div>
+                      <div class="mb-4"><label class="form-label">${t('uploadFile')} *</label><input class="form-control form-control-lg" name="proofFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required /></div>
+                      <div class="d-flex flex-wrap gap-2">
+                        <button id="btnUploadProof" class="btn btn-success btn-lg rounded-pill px-4" type="submit"><i class="bi bi-cloud-arrow-up me-1"></i>${t('uploadBtn')}</button>
+                        ${waUrl ? `<a class="btn btn-outline-success btn-lg rounded-pill px-4" href="${waUrl}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>${t('notifyWa')}</a>` : ''}
+                      </div>
+                    </form>
+                  </section>` : ''}
+              </div>
+
+              <div class="col-lg-5">
+                <aside class="panel-card p-4 p-lg-5 sticky-lg-top order-sidebar">
+                  <span class="eyebrow">${t('paymentMethod')}</span>
+                  <h2 class="h3 mt-2">${UI.esc(pm?.name || 'Pago')}</h2>
+                  ${pm ? `
+                    <div class="bank-details mt-4">
+                      ${pm.bank_name ? `<div><span>Banco / Entidad</span><strong>${UI.esc(pm.bank_name)}</strong></div>` : ''}
+                      ${pm.account_type ? `<div><span>Tipo</span><strong>${UI.esc(pm.account_type)}</strong></div>` : ''}
+                      ${pm.account_number ? `<div><span>Cuenta / Llave</span><strong>${UI.esc(pm.account_number)} <button type="button" class="btn btn-sm btn-outline-success ms-1 py-0 px-2" id="btnCopyAcc"><i class="bi bi-copy"></i></button></strong></div>` : ''}
+                      ${pm.holder_name ? `<div><span>Titular</span><strong>${UI.esc(pm.holder_name)}</strong></div>` : ''}
+                      ${pm.holder_id ? `<div><span>ID / RUC / CPF</span><strong>${UI.esc(pm.holder_id)}</strong></div>` : ''}
+                      ${pm.account_email ? `<div><span>Correo</span><strong>${UI.esc(pm.account_email)}</strong></div>` : ''}
+                    </div>
+                    ${pm.payment_url ? `<a class="btn btn-success w-100 rounded-pill mt-3" href="${UI.esc(pm.payment_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir enlace de pago</a>` : ''}
+                    ${pm.qr_url ? `<div class="text-center mt-3"><img src="${UI.esc(pm.qr_url)}" alt="QR" class="img-fluid rounded-4" style="max-width:220px" /></div>` : ''}
+                  ` : ''}
+
+                  ${order.status === 'pending_payment' && order.expires_at ? `
+                    <div class="reservation-timer mt-4">
+                      <small>${t('timeRemaining')}</small>
+                      <strong id="orderCountdown">--:--</strong>
+                    </div>` : ''}
+                  <a class="btn btn-outline-light w-100 rounded-pill mt-4" href="${base}/consultar" data-link><i class="bi bi-search me-1"></i>${t('lookupBtn')}</a>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </main>`;
+
+      document.getElementById('btnCopyTickets').onclick = () => UI.copyText(order.ticket_numbers.join(', '), t('copied'));
+      const btnAcc = document.getElementById('btnCopyAcc');
+      if (btnAcc && pm?.account_number) btnAcc.onclick = () => UI.copyText(pm.account_number, t('copied'));
+
+      if (order.status === 'pending_payment' && order.expires_at) {
+        const $cd = document.getElementById('orderCountdown');
+        const tick = () => {
+          const sec = Math.max(0, Math.floor((new Date(order.expires_at).getTime() - Date.now()) / 1000));
+          const m = String(Math.floor(sec / 60)).padStart(2, '0');
+          const s = String(sec % 60).padStart(2, '0');
+          $cd.textContent = sec > 0 ? `${m}:${s}` : '00:00';
+        };
+        tick();
+        UI.setTimer(tick, 1000);
+      }
+
+      const proofForm = document.getElementById('proofForm');
+      if (proofForm) {
+        proofForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('btnUploadProof');
+          btn.disabled = true;
+          btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${t('processing')}`;
+          try {
+            const fd = new FormData(proofForm);
+            const encoded = await RifaApi.fileToOptimizedBase64(fd.get('proofFile'));
+            await RifaApi.call('public.order.proof', {
+              orgSlug: org.slug, orderCode: order.order_code, reference: fd.get('reference'),
+              fileBase64: encoded.fileBase64, mimeType: encoded.mimeType
+            }, { skipAuth: true });
+            UI.toast('Comprobante recibido correctamente.');
+            renderOrder(UI, ctx);
+          } catch (err) {
+            UI.toast(err.message, true);
+            btn.disabled = false;
+            btn.innerHTML = `<i class="bi bi-cloud-arrow-up me-1"></i>${t('uploadBtn')}`;
+          }
+        };
+      }
+    } catch (err) {
+      UI.toast(err.message, true);
+      UI.navigate('/');
+    }
+  }
+
+  /* ==================== 6. CONSULTA PROTEGIDA & HISTORIAL ==================== */
+
+  async function renderLookup(UI, ctx) {
+    UI.showSpinner();
+    const boot = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
+    const org = boot.organization;
+    publicNav(UI, org, ctx.customDomainMode);
+    renderWaFloat(org, boot.raffle);
+    const t = (k) => I18n.t(org, k);
+    const fmt = (v, c) => I18n.formatMoney(v, c || org.currency, org.country_code);
+
+    UI.$app.innerHTML = `
+      <main class="simple-page py-5">
+        <div class="container">
+          <div class="narrow-panel panel-card p-4 p-lg-5 mx-auto">
+            <div class="section-icon mb-4"><i class="bi bi-shield-check"></i></div>
+            <span class="eyebrow">${t('lookupKicker')}</span>
+            <h1 class="display-6 fw-bold mt-2">${t('lookupTitle')}</h1>
+            <p class="text-secondary">${t('lookupCopy')}</p>
+            <form id="lookupPageForm" class="mt-4">
+              <div class="mb-3"><label class="form-label">${t('emailLabel')}</label><input class="form-control form-control-lg" name="email" type="email" required /></div>
+              <div class="mb-4"><label class="form-label">${t('last4Label')}</label><input class="form-control form-control-lg" name="documentLast4" maxlength="4" minlength="4" required /></div>
+              <button class="btn btn-success btn-lg rounded-pill w-100" type="submit"><i class="bi bi-ticket-perforated me-1"></i>${t('lookupBtn')}</button>
+            </form>
+            <div id="lookupPageResults" class="mt-4"></div>
+          </div>
+        </div>
+      </main>`;
+
+    document.getElementById('lookupPageForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const $out = document.getElementById('lookupPageResults');
+      $out.innerHTML = '<div class="text-center py-3"><div class="spinner-border text-success"></div></div>';
+      try {
+        const res = await RifaApi.call('public.lookup', { orgSlug: org.slug, email: fd.get('email'), documentLast4: fd.get('documentLast4') }, { skipAuth: true });
+        if (!res.orders.length) { $out.innerHTML = '<div class="alert alert-secondary mb-0">No encontramos boletos confirmados con esos datos.</div>'; return; }
+        $out.innerHTML = res.orders.map((o) => `
+          <article class="panel-card p-3 mt-3">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div><strong>${UI.esc(o.raffle_title)}</strong><div class="small text-secondary">${UI.esc(o.order_code)} · ${fmt(o.subtotal, o.currency)}</div></div>
+              <span class="badge text-bg-success">Pagado</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">${o.tickets.map((tk) => `<span class="ticket-number-chip">${UI.esc(tk)}</span>`).join('')}</div>
+          </article>`).join('');
+      } catch (err) {
+        $out.innerHTML = `<div class="alert alert-danger mb-0">${UI.esc(err.message)}</div>`;
+      }
+    };
+  }
+
+  async function renderHistory(UI, ctx) {
+    UI.showSpinner();
+    const [boot, hist] = await Promise.all([
+      RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true }),
+      RifaApi.call('public.history', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true })
+    ]);
+    const org = boot.organization;
+    const { base } = publicNav(UI, org, ctx.customDomainMode);
+    renderWaFloat(org, boot.raffle);
+    const t = (k) => I18n.t(org, k);
+
+    UI.$app.innerHTML = `
+      <main class="py-5">
+        <div class="container">
+          <section class="panel-card p-4 p-lg-5 mb-5">
+            <span class="eyebrow"><i class="bi bi-patch-check me-1"></i>${UI.esc(org.name)}</span>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2">
+              <h1 class="display-5 fw-bold mb-0">${t('fullHistory')}</h1>
+              <a class="btn btn-outline-success rounded-pill" href="${base}/consultar" data-link><i class="bi bi-search me-1"></i>${t('lookupBtn')}</a>
+            </div>
+          </section>
+
+          <h2 class="h3 fw-bold mb-3">${t('recentWinnersTitle')}</h2>
+          ${hist.winners.length ? `
+            <div class="row g-3 mb-5">
+              ${hist.winners.map((w) => `
+                <div class="col-md-6 col-xl-4">
+                  <article class="panel-card winner-history-card p-4 h-100">
+                    <div class="winner-history-number">#${UI.esc(w.ticket_number)}</div>
+                    <div class="small text-secondary mt-2">Ganador</div>
+                    <strong>${UI.esc(w.public_name)}</strong>
+                    ${w.city || w.province ? `<div class="small text-secondary mt-2"><i class="bi bi-geo-alt-fill me-1"></i>${UI.esc([w.city, w.province].filter(Boolean).join(', '))}</div>` : ''}
+                    ${w.evidence_public && w.evidence_url ? `<a class="btn btn-sm btn-outline-success rounded-pill mt-3" href="${UI.esc(w.evidence_url)}" target="_blank" rel="noopener"><i class="bi bi-play-btn me-1"></i>Ver entrega</a>` : ''}
+                  </article>
+                </div>`).join('')}
+            </div>` : `<div class="alert alert-secondary mb-5">${t('noWinnersYet')}</div>`}
+
+          <h2 class="h3 fw-bold mb-3">Actividades</h2>
+          <div class="row g-3">
+            ${hist.raffles.map((r) => `
+              <div class="col-md-6 col-xl-4">
+                <div class="panel-card p-4 h-100">
+                  <span class="badge text-bg-${r.status === 'active' ? 'success' : 'secondary'}">${UI.esc(org.event_label || 'Actividad')} #${r.event_number} · ${UI.esc(r.status)}</span>
+                  <h3 class="h5 mt-3 mb-1">${UI.esc(r.title)}</h3>
+                  <div class="small text-secondary">${r.sold_count} / ${r.total_tickets} boletos vendidos</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </main>`;
+  }
+
+  return { renderPlatformHome, renderLogin, renderStorefront, renderCheckout, renderOrder, renderLookup, renderHistory };
+})();
