@@ -7,6 +7,38 @@ window.RifaAdminViews = (function () {
     ).join('');
   }
 
+  function downloadOrdersCsv(orders, raffleMap, orgSlug) {
+    const headers = ['Pedido', 'Fecha', 'Rifa', 'Estado', 'Comprador', 'Documento', 'Correo', 'Telefono', 'Cantidad', 'Boletos', 'Total', 'Moneda', 'Referencia', 'Fecha_Pago'];
+    const escCsv = (val) => '"' + String(val ?? '').replace(/"/g, '""') + '"';
+    const rows = orders.map((o) => [
+      o.order_code,
+      String(o.created_at || '').slice(0, 19).replace('T', ' '),
+      (raffleMap[o.raffle_uid] && raffleMap[o.raffle_uid].title) || o.raffle_uid,
+      o.status,
+      o.customer.name,
+      o.customer.id_number,
+      o.customer.email,
+      o.customer.phone,
+      o.quantity,
+      o.tickets.join(' | '),
+      Number(o.subtotal || 0).toFixed(2),
+      o.currency,
+      o.payment_ref || '',
+      String(o.paid_at || '').slice(0, 19).replace('T', ' ')
+    ].map(escCsv).join(','));
+
+    const csv = '\uFEFF' + [headers.map(escCsv).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ventas-${orgSlug}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   /* ==================== PANEL DUEÑO DE PLATAFORMA (/platform) ==================== */
 
   async function renderPlatformPanel(UI, activeTab = 'orgs') {
@@ -258,6 +290,8 @@ window.RifaAdminViews = (function () {
       const canAdmin = ['admin', 'owner'].includes(role);
       const isOwner = role === 'owner';
       const fmt = (v, c) => I18n.formatMoney(v, c || org.currency, org.country_code);
+      const raffleMap = {};
+      dash.raffles.forEach((r) => { raffleMap[r.raffle_uid] = r; });
 
       UI.$app.innerHTML = `
         <main class="admin-page py-4 py-lg-5">
@@ -304,79 +338,228 @@ window.RifaAdminViews = (function () {
       document.querySelectorAll('[data-atab]').forEach((b) => { b.onclick = () => renderAdminPanel(UI, b.dataset.atab); });
       const $body = document.getElementById('adminBody');
 
-      /* ---- TAB 1: PEDIDOS Y MÉTRICAS ---- */
+      /* ---- TAB 1: PEDIDOS, FILTROS, EXPORTACIÓN CSV E INSPECTOR DE BOLETOS ---- */
       if (activeTab === 'orders') {
-        const totals = dash.raffles.reduce((acc, r) => ({
-          total: acc.total + Number(r.total_tickets || 0),
-          sold: acc.sold + Number(r.sold_count || 0),
-          res: acc.res + Number(r.reserved_count || 0)
-        }), { total: 0, sold: 0, res: 0 });
-        const paidSum = dash.orders.filter((o) => o.status === 'paid').reduce((s, o) => s + Number(o.subtotal || 0), 0);
+        const filters = { raffleUid: '', status: '', query: '' };
+        const openProofModal = async (orderCode) => {
+          try {
+            const p = await RifaApi.call('admin.order.proof', { orgId: org.org_id, orderCode });
+            UI.openModal(`Comprobante · ${p.orderCode}`, p.mimeType === 'application/pdf'
+              ? `<iframe src="${p.dataUrl}" style="width:100%;height:70vh;border:0"></iframe>`
+              : `<img src="${p.dataUrl}" class="img-fluid rounded-3" alt="Comprobante" />`);
+          } catch (err) { UI.toast(err.message, true); }
+        };
 
         $body.innerHTML = `
+          <div class="row g-3 mb-4" id="ordersKpiRow"></div>
+
           <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value">${Math.max(0, totals.total - totals.sold - totals.res).toLocaleString()}</span><span class="metric-label">Disponibles</span></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value">${totals.res.toLocaleString()}</span><span class="metric-label">Reservados</span></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value text-success">${totals.sold.toLocaleString()}</span><span class="metric-label">Vendidos</span></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value">${fmt(paidSum)}</span><span class="metric-label">Recaudado aprobado</span></div></div>
+            <div class="col-xl-7">
+              <section class="panel-card p-3 p-lg-4 h-100">
+                <div class="small text-secondary fw-semibold mb-2"><i class="bi bi-funnel me-1"></i>Filtrar ventas</div>
+                <div class="row g-2">
+                  <div class="col-md-4">
+                    <select id="fltRaffle" class="form-select form-select-sm">
+                      <option value="">Todas las rifas</option>
+                      ${dash.raffles.map((r) => `<option value="${UI.esc(r.raffle_uid)}">${UI.esc(r.title)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <select id="fltStatus" class="form-select form-select-sm">
+                      <option value="">Todos los estados</option>
+                      <option value="payment_uploaded">Comprobante recibido</option>
+                      <option value="pending_payment">Pendiente de pago</option>
+                      <option value="paid">Pagado</option>
+                      <option value="cancelled">Cancelado</option>
+                      <option value="expired">Expirado</option>
+                    </select>
+                  </div>
+                  <div class="col-md-5">
+                    <input id="fltQuery" class="form-control form-control-sm" placeholder="Buscar pedido, cliente, correo, ref. o boleto…" />
+                  </div>
+                </div>
+              </section>
+            </div>
+            <div class="col-xl-5">
+              <section class="panel-card p-3 p-lg-4 h-100">
+                <div class="small text-secondary fw-semibold mb-2"><i class="bi bi-search me-1"></i>Inspector de boleto (ver propietario)</div>
+                <form id="ticketInspectorForm" class="row g-2">
+                  <div class="col-5">
+                    <select id="inspRaffle" class="form-select form-select-sm" required>
+                      ${dash.raffles.length
+                        ? dash.raffles.map((r) => `<option value="${UI.esc(r.raffle_uid)}">${UI.esc(r.title)}</option>`).join('')
+                        : '<option value="">Sin rifas</option>'}
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <input id="inspNumber" class="form-control form-control-sm" inputmode="numeric" placeholder="Ej. 0476" required />
+                  </div>
+                  <div class="col-3">
+                    <button id="btnInsp" class="btn btn-sm btn-success w-100 rounded-pill" type="submit">Buscar</button>
+                  </div>
+                </form>
+              </section>
+            </div>
           </div>
 
           <section class="panel-card overflow-hidden">
             <div class="p-4 border-bottom border-secondary-subtle d-flex flex-wrap justify-content-between align-items-center gap-3">
-              <div><h2 class="h4 mb-1">Pedidos recientes</h2><p class="text-secondary small mb-0">Verifica el comprobante acreditado en tu cuenta antes de aprobar.</p></div>
-              <button id="btnRefreshOrders" class="btn btn-outline-success rounded-pill btn-sm" type="button"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</button>
+              <div>
+                <h2 class="h4 mb-1">Pedidos <span id="ordersFilteredCount" class="badge text-bg-secondary ms-1"></span></h2>
+                <p class="text-secondary small mb-0">Verifica el comprobante acreditado en tu cuenta antes de aprobar.</p>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <button id="btnExportCsv" class="btn btn-outline-light rounded-pill btn-sm" type="button"><i class="bi bi-filetype-csv me-1"></i>Exportar CSV</button>
+                <button id="btnRefreshOrders" class="btn btn-outline-success rounded-pill btn-sm" type="button"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</button>
+              </div>
             </div>
             <div class="table-responsive">
               <table class="table table-dark table-hover align-middle admin-table mb-0">
-                <thead><tr><th>Pedido</th><th>Comprador</th><th>Boletos</th><th>Total</th><th>Estado</th><th>Pago</th><th class="text-end">Acciones</th></tr></thead>
-                <tbody>
-                  ${dash.orders.length ? dash.orders.map((o) => {
-                    const badge = { pending_payment: ['warning', 'Pendiente'], payment_uploaded: ['info', 'Comprobante'], paid: ['success', 'Pagado'], cancelled: ['danger', 'Cancelado'], expired: ['secondary', 'Expirado'] }[o.status] || ['secondary', o.status];
-                    const waPhone = String(o.customer.phone || '').replace(/\D/g, '');
-                    return `
-                      <tr>
-                        <td><strong>${UI.esc(o.order_code)}</strong><small class="d-block text-secondary">${UI.esc(String(o.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
-                        <td><strong>${UI.esc(o.customer.name)}</strong><small class="d-block text-secondary">${UI.esc(o.customer.email)}</small>${waPhone ? `<a class="small" href="https://wa.me/${waPhone}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>${UI.esc(o.customer.phone)}</a>` : ''}</td>
-                        <td><strong>${o.quantity}</strong><small class="d-block text-secondary ticket-cell">${UI.esc(o.tickets.join(', '))}</small></td>
-                        <td class="fw-bold">${fmt(o.subtotal, o.currency)}</td>
-                        <td><span class="badge text-bg-${badge[0]}">${badge[1]}</span></td>
-                        <td><span class="d-block small">${UI.esc(o.payment_ref || 'Sin ref.')}</span>${o.has_proof ? `<button class="btn btn-link btn-sm p-0 btn-proof" data-code="${UI.esc(o.order_code)}">Ver comprobante</button>` : ''}</td>
-                        <td class="text-end">
-                          ${canOperate && ['pending_payment', 'payment_uploaded'].includes(o.status) ? `
-                            <div class="btn-group btn-group-sm">
-                              <button class="btn btn-success btn-ord-act" data-code="${UI.esc(o.order_code)}" data-dec="approve"><i class="bi bi-check-lg me-1"></i>Aprobar</button>
-                              <button class="btn btn-outline-danger btn-ord-act" data-code="${UI.esc(o.order_code)}" data-dec="cancel" title="Cancelar"><i class="bi bi-x-lg"></i></button>
-                            </div>` : '<span class="small text-secondary">—</span>'}
-                        </td>
-                      </tr>`;
-                  }).join('') : '<tr><td colspan="7" class="text-center py-5 text-secondary">Todavía no existen pedidos.</td></tr>'}
-                </tbody>
+                <thead><tr><th>Pedido</th><th>Rifa</th><th>Comprador</th><th>Boletos</th><th>Total</th><th>Estado</th><th>Pago</th><th class="text-end">Acciones</th></tr></thead>
+                <tbody id="ordersTableBody"></tbody>
               </table>
             </div>
           </section>`;
 
+        let currentFiltered = [];
+
+        const paintOrders = () => {
+          const q = filters.query.trim().toLowerCase();
+          currentFiltered = dash.orders.filter((o) => {
+            if (filters.raffleUid && o.raffle_uid !== filters.raffleUid) return false;
+            if (filters.status && o.status !== filters.status) return false;
+            if (q) {
+              const hay = [
+                o.order_code, o.payment_ref, o.customer.name, o.customer.email,
+                o.customer.phone, o.customer.id_number, o.tickets.join(' ')
+              ].join(' ').toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+
+          const scopedRaffles = filters.raffleUid
+            ? dash.raffles.filter((r) => r.raffle_uid === filters.raffleUid)
+            : dash.raffles;
+          const totals = scopedRaffles.reduce((acc, r) => ({
+            total: acc.total + Number(r.total_tickets || 0),
+            sold: acc.sold + Number(r.sold_count || 0),
+            res: acc.res + Number(r.reserved_count || 0)
+          }), { total: 0, sold: 0, res: 0 });
+          const paidSum = currentFiltered.filter((o) => o.status === 'paid').reduce((s, o) => s + Number(o.subtotal || 0), 0);
+
+          document.getElementById('ordersKpiRow').innerHTML = `
+            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value">${Math.max(0, totals.total - totals.sold - totals.res).toLocaleString()}</span><span class="metric-label">Disponibles</span></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value">${totals.res.toLocaleString()}</span><span class="metric-label">Reservados</span></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value text-success">${totals.sold.toLocaleString()}</span><span class="metric-label">Vendidos</span></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="metric-card admin-metric"><span class="metric-value">${fmt(paidSum)}</span><span class="metric-label">Recaudado (filtro)</span></div></div>`;
+
+          document.getElementById('ordersFilteredCount').textContent = String(currentFiltered.length);
+          const $tbody = document.getElementById('ordersTableBody');
+          const isPt = I18n.getLang(org) === 'pt';
+
+          $tbody.innerHTML = currentFiltered.length ? currentFiltered.map((o) => {
+            const badge = {
+              pending_payment: ['warning', 'Pendiente'],
+              payment_uploaded: ['info', 'Comprobante'],
+              paid: ['success', 'Pagado'],
+              cancelled: ['danger', 'Cancelado'],
+              expired: ['secondary', 'Expirado']
+            }[o.status] || ['secondary', o.status];
+            const waPhone = String(o.customer.phone || '').replace(/\D/g, '');
+            const rTitle = (raffleMap[o.raffle_uid] && raffleMap[o.raffle_uid].title) || o.raffle_uid;
+            const confirmMsg = encodeURIComponent(
+              isPt
+                ? `Olá ${o.customer.name}, seu pagamento do pedido ${o.order_code} (${rTitle}) foi APROVADO! Seus números confirmados: ${o.tickets.join(', ')}. Boa sorte!`
+                : `Hola ${o.customer.name}, tu pago del pedido ${o.order_code} (${rTitle}) fue APROBADO. Tus boletos confirmados son: ${o.tickets.join(', ')}. ¡Mucha suerte!`
+            );
+            return `
+              <tr>
+                <td><strong>${UI.esc(o.order_code)}</strong><small class="d-block text-secondary">${UI.esc(String(o.created_at || '').slice(0, 16).replace('T', ' '))}</small></td>
+                <td class="small">${UI.esc(rTitle)}</td>
+                <td><strong>${UI.esc(o.customer.name)}</strong><small class="d-block text-secondary">${UI.esc(o.customer.email)}</small>${waPhone ? `<a class="small" href="https://wa.me/${waPhone}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>${UI.esc(o.customer.phone)}</a>` : ''}</td>
+                <td><strong>${o.quantity}</strong><small class="d-block text-secondary ticket-cell">${UI.esc(o.tickets.join(', '))}</small></td>
+                <td class="fw-bold">${fmt(o.subtotal, o.currency)}</td>
+                <td><span class="badge text-bg-${badge[0]}">${badge[1]}</span></td>
+                <td><span class="d-block small">${UI.esc(o.payment_ref || 'Sin ref.')}</span>${o.has_proof ? `<button class="btn btn-link btn-sm p-0 btn-proof" data-code="${UI.esc(o.order_code)}">Ver comprobante</button>` : ''}</td>
+                <td class="text-end">
+                  ${canOperate && ['pending_payment', 'payment_uploaded'].includes(o.status) ? `
+                    <div class="btn-group btn-group-sm">
+                      <button class="btn btn-success btn-ord-act" data-code="${UI.esc(o.order_code)}" data-dec="approve"><i class="bi bi-check-lg me-1"></i>Aprobar</button>
+                      <button class="btn btn-outline-danger btn-ord-act" data-code="${UI.esc(o.order_code)}" data-dec="cancel" title="Cancelar"><i class="bi bi-x-lg"></i></button>
+                    </div>` : (o.status === 'paid' && waPhone ? `
+                    <a class="btn btn-sm btn-outline-success rounded-pill" href="https://wa.me/${waPhone}?text=${confirmMsg}" target="_blank" rel="noopener" title="Enviar boletos confirmados por WhatsApp"><i class="bi bi-whatsapp me-1"></i>Confirmar</a>` : '<span class="small text-secondary">—</span>')}
+                </td>
+              </tr>`;
+          }).join('') : '<tr><td colspan="8" class="text-center py-5 text-secondary">No hay pedidos que coincidan con el filtro.</td></tr>';
+
+          $tbody.querySelectorAll('.btn-proof').forEach((b) => { b.onclick = () => openProofModal(b.dataset.code); });
+          $tbody.querySelectorAll('.btn-ord-act').forEach((b) => {
+            b.onclick = async () => {
+              if (!confirm(`¿Confirmas ${b.dataset.dec === 'approve' ? 'APROBAR' : 'CANCELAR'} el pedido ${b.dataset.code}?`)) return;
+              b.disabled = true;
+              try {
+                const r = await RifaApi.call('admin.order.review', { orgId: org.org_id, orderCode: b.dataset.code, decision: b.dataset.dec });
+                let msg = r.instantAwards?.length
+                  ? `Aprobado + ¡${r.instantAwards.length} premio(s) instantáneo(s)!`
+                  : `Pedido actualizado: ${r.status}`;
+                if (r.emailStatus === 'sent') msg += ' · Correo enviado.';
+                else if (r.emailStatus === 'error') msg += ' · Aviso: falló envío de correo.';
+                UI.toast(msg, r.emailStatus === 'error');
+                renderAdminPanel(UI, 'orders');
+              } catch (err) { UI.toast(err.message, true); b.disabled = false; }
+            };
+          });
+        };
+
+        document.getElementById('fltRaffle').onchange = (e) => { filters.raffleUid = e.target.value; paintOrders(); };
+        document.getElementById('fltStatus').onchange = (e) => { filters.status = e.target.value; paintOrders(); };
+        document.getElementById('fltQuery').oninput = (e) => { filters.query = e.target.value; paintOrders(); };
         document.getElementById('btnRefreshOrders').onclick = () => renderAdminPanel(UI, 'orders');
-        $body.querySelectorAll('.btn-proof').forEach((b) => {
-          b.onclick = async () => {
-            try {
-              const p = await RifaApi.call('admin.order.proof', { orgId: org.org_id, orderCode: b.dataset.code });
-              UI.openModal(`Comprobante · ${p.orderCode}`, p.mimeType === 'application/pdf'
-                ? `<iframe src="${p.dataUrl}" style="width:100%;height:70vh;border:0"></iframe>`
-                : `<img src="${p.dataUrl}" class="img-fluid rounded-3" alt="Comprobante" />`);
-            } catch (err) { UI.toast(err.message, true); }
-          };
-        });
-        $body.querySelectorAll('.btn-ord-act').forEach((b) => {
-          b.onclick = async () => {
-            if (!confirm(`¿Confirmas ${b.dataset.dec === 'approve' ? 'APROBAR' : 'CANCELAR'} el pedido ${b.dataset.code}?`)) return;
-            b.disabled = true;
-            try {
-              const r = await RifaApi.call('admin.order.review', { orgId: org.org_id, orderCode: b.dataset.code, decision: b.dataset.dec });
-              UI.toast(r.instantAwards?.length ? `Aprobado + ¡${r.instantAwards.length} premio(s) instantáneo(s)!` : `Pedido actualizado: ${r.status}`);
-              renderAdminPanel(UI, 'orders');
-            } catch (err) { UI.toast(err.message, true); b.disabled = false; }
-          };
-        });
+        document.getElementById('btnExportCsv').onclick = () => {
+          if (!currentFiltered.length) return UI.toast('No hay pedidos en el filtro para exportar.', true);
+          downloadOrdersCsv(currentFiltered, raffleMap, org.slug);
+          UI.toast(`Exportados ${currentFiltered.length} pedido(s) a CSV.`);
+        };
+
+        document.getElementById('ticketInspectorForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const rUid = document.getElementById('inspRaffle').value;
+          const tNum = document.getElementById('inspNumber').value.trim();
+          if (!rUid || !tNum) return;
+          const btn = document.getElementById('btnInsp');
+          btn.disabled = true;
+          try {
+            const res = await RifaApi.call('admin.ticket.lookup', { orgId: org.org_id, raffleUid: rUid, ticketNumber: tNum });
+            const stColor = { '0': 'secondary', '1': 'warning', '2': 'info', '3': 'success', '4': 'danger' }[res.json_state] || 'secondary';
+            const wa = res.customer?.phone ? String(res.customer.phone).replace(/\D/g, '') : '';
+            UI.openModal(`Boleto #${res.ticket_display} · ${res.raffle_title}`, `
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <div><small class="text-secondary d-block">Estado actual en JSON</small><strong class="fs-5">${UI.esc(res.state_label)}</strong></div>
+                <span class="badge text-bg-${stColor} fs-6">#${UI.esc(res.ticket_display)}</span>
+              </div>
+              ${res.order ? `
+                <div class="admin-action-summary mb-3">
+                  <div class="admin-action-summary-row"><span>Pedido</span><strong>${UI.esc(res.order.order_code)} (${UI.esc(res.order.status)})</strong></div>
+                  <div class="admin-action-summary-row"><span>Titular</span><strong>${UI.esc(res.customer?.name || '—')}</strong></div>
+                  <div class="admin-action-summary-row"><span>Documento</span><strong>${UI.esc(res.customer?.id_number || '—')}</strong></div>
+                  <div class="admin-action-summary-row"><span>Correo</span><strong>${UI.esc(res.customer?.email || '—')}</strong></div>
+                  <div class="admin-action-summary-row"><span>Teléfono</span><strong>${UI.esc(res.customer?.phone || '—')}</strong></div>
+                  <div class="admin-action-summary-row"><span>Ubicación</span><strong>${UI.esc([res.customer?.city, res.customer?.province].filter(Boolean).join(', ') || '—')}</strong></div>
+                  <div class="admin-action-summary-row"><span>Total / Ref.</span><strong>${fmt(res.order.subtotal, res.order.currency)} · ${UI.esc(res.order.payment_ref || 'Sin ref.')}</strong></div>
+                  <div class="admin-action-summary-row"><span>Todos sus boletos</span><strong>${UI.esc(res.order.all_tickets.join(', '))}</strong></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                  ${wa ? `<a class="btn btn-success rounded-pill btn-sm" href="https://wa.me/${wa}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Escribir por WhatsApp</a>` : ''}
+                  ${res.order.has_proof ? `<button id="btnInspProof" class="btn btn-outline-info rounded-pill btn-sm" type="button"><i class="bi bi-file-earmark-image me-1"></i>Ver comprobante</button>` : ''}
+                </div>` : '<div class="alert alert-secondary mb-0">Este número no tiene ningún pedido asociado todavía.</div>'}`);
+            const btnP = document.getElementById('btnInspProof');
+            if (btnP && res.order) btnP.onclick = () => openProofModal(res.order.order_code);
+          } catch (err) { UI.toast(err.message, true); }
+          finally { btn.disabled = false; }
+        };
+
+        paintOrders();
       }
 
       /* ---- TAB 2: MIS RIFAS ---- */
@@ -404,7 +587,7 @@ window.RifaAdminViews = (function () {
                       <div class="d-flex justify-content-between small mb-1"><span>Vendidos</span><strong>${r.sold_count || 0} / ${r.total_tickets}</strong></div>
                       <div class="progress"><div class="progress-bar bg-success" style="width:${pct}%"></div></div>
                     </div>
-                    <div class="mt-3 small text-secondary">Precio: <strong class="text-light">${fmt(r.ticket_price)}</strong></div>
+                    <div class="mt-3 small text-secondary">Precio: <strong>${fmt(r.ticket_price)}</strong></div>
                     <div class="d-flex gap-2 mt-auto pt-4">
                       <button class="btn btn-success rounded-pill flex-grow-1 btn-cfg-raffle" data-uid="${UI.esc(r.raffle_uid)}"><i class="bi bi-sliders me-1"></i>Configurar</button>
                     </div>
@@ -656,7 +839,7 @@ window.RifaAdminViews = (function () {
         };
       }
 
-      /* ---- TAB 3: MÉTODOS DE PAGO (BANCOS, PIX, NEQUI, YAPE, LINKS) ---- */
+      /* ---- TAB 3: MÉTODOS DE PAGO ---- */
       if (activeTab === 'payments' && canAdmin) {
         let methods = [];
         if (dash.raffles.length) {
@@ -677,6 +860,7 @@ window.RifaAdminViews = (function () {
                         <strong>${UI.esc(m.name)}</strong> <span class="badge text-bg-secondary ms-1">${UI.esc(m.type)}</span>
                         <div class="small text-secondary">${UI.esc([m.bank_name, m.account_type, m.account_number].filter(Boolean).join(' · '))}</div>
                         <div class="small text-secondary">${UI.esc([m.holder_name, m.holder_id].filter(Boolean).join(' · '))}</div>
+                        ${m.payment_url ? `<a class="small" href="${UI.esc(m.payment_url)}" target="_blank" rel="noopener">${UI.esc(m.payment_url)}</a>` : ''}
                       </div>
                       <button class="btn btn-sm btn-outline-danger rounded-pill btn-del-pm" data-id="${UI.esc(m.method_id)}"><i class="bi bi-trash"></i></button>
                     </div>`).join('') || '<p class="text-secondary">Aún no hay métodos configurados.</p>'}
@@ -685,16 +869,16 @@ window.RifaAdminViews = (function () {
             </div>
             <div class="col-xl-5">
               <section class="panel-card p-4">
-                <h2 class="h4 mb-3">Agregar cuenta / PIX / billetera</h2>
+                <h2 class="h4 mb-3">Agregar cuenta / PIX / enlace de tarjeta</h2>
                 <form id="pmAddForm" class="row g-2">
                   <div class="col-md-6"><label class="form-label small">Tipo</label>
                     <select class="form-select form-select-sm" name="type">
                       <option value="bank_transfer">Transferencia bancaria</option>
                       <option value="wallet_qr">Billetera / PIX / Nequi / Yape (QR)</option>
-                      <option value="payment_link">Enlace de pago externo</option>
+                      <option value="payment_link">Enlace de tarjeta (Wompi / PayPhone / Bold / PayPal.me)</option>
                     </select>
                   </div>
-                  <div class="col-md-6"><label class="form-label small">Nombre visible *</label><input class="form-control form-control-sm" name="name" placeholder="Ej. Nequi / Bancolombia / PIX" required /></div>
+                  <div class="col-md-6"><label class="form-label small">Nombre visible *</label><input class="form-control form-control-sm" name="name" placeholder="Ej. Nequi / Bancolombia / Tarjeta" required /></div>
                   <div class="col-md-6"><label class="form-label small">Banco / Plataforma</label><input class="form-control form-control-sm" name="bankName" placeholder="Bancolombia / Nequi / Nubank" /></div>
                   <div class="col-md-6"><label class="form-label small">Tipo de cuenta / Llave</label><input class="form-control form-control-sm" name="accountType" placeholder="Ahorros / Celular / Chave PIX" /></div>
                   <div class="col-12"><label class="form-label small">Número de cuenta o llave</label><input class="form-control form-control-sm" name="accountNumber" /></div>
@@ -730,52 +914,107 @@ window.RifaAdminViews = (function () {
         };
       }
 
-      /* ---- TAB 4: ORGANIZACIÓN, PAÍS/IDIOMA Y WHITE-LABEL ---- */
+      /* ---- TAB 4: ORGANIZACIÓN, MARCA Y CORREO PROPIO (BYOK) ---- */
       if (activeTab === 'org' && canAdmin) {
-        const pub = (await RifaApi.call('public.bootstrap', { orgSlug: org.slug }, { skipAuth: true })).organization;
+        const [bootPub, mailCfg] = await Promise.all([
+          RifaApi.call('public.bootstrap', { orgSlug: org.slug }, { skipAuth: true }),
+          RifaApi.call('admin.email.get', { orgId: org.org_id })
+        ]);
+        const pub = bootPub.organization;
         const b = pub.brand || {};
 
         $body.innerHTML = `
-          <form id="orgBrandForm" class="row g-4">
+          <div class="row g-4">
             <div class="col-xl-7">
+              <form id="orgBrandForm">
+                <section class="panel-card p-4 p-lg-5 mb-4">
+                  <h2 class="h4 mb-3">Configuración regional y marca</h2>
+                  <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label">Nombre comercial</label><input class="form-control" name="name" value="${UI.esc(pub.name)}" required /></div>
+                    <div class="col-md-6"><label class="form-label">WhatsApp público (con código de país)</label><input class="form-control" name="phone" value="${UI.esc(pub.phone || '')}" placeholder="573001234567" /></div>
+                    <div class="col-md-4"><label class="form-label">País</label><select class="form-select" name="country_code" id="orgCountrySel">${countryOptionsHtml(pub.country_code)}</select></div>
+                    <div class="col-md-4"><label class="form-label">Moneda</label><input class="form-control" name="currency" id="orgCurrInput" value="${UI.esc(pub.currency)}" required /></div>
+                    <div class="col-md-4"><label class="form-label">Idioma tienda</label>
+                      <select class="form-select" name="language" id="orgLangSel">
+                        <option value="es" ${pub.language === 'es' ? 'selected' : ''}>Español</option>
+                        <option value="pt" ${pub.language === 'pt' ? 'selected' : ''}>Português (Brasil)</option>
+                      </select>
+                    </div>
+                    <input type="hidden" name="phone_prefix" id="orgPrefInput" value="${UI.esc(pub.phone_prefix || '+593')}" />
+                    <input type="hidden" name="id_validation_mode" id="orgDocMode" value="${UI.esc(pub.id_validation_mode || 'GENERIC_ID')}" />
+
+                    <div class="col-12"><hr /></div>
+                    <div class="col-md-4"><label class="form-label small">Color primario / CTA</label><input class="form-control form-control-color w-100" name="primary" type="color" value="${UI.esc(b.primary || '#28d17c')}" /></div>
+                    <div class="col-md-4"><label class="form-label small">Secundario</label><input class="form-control form-control-color w-100" name="secondary" type="color" value="${UI.esc(b.secondary || '#0b0f0d')}" /></div>
+                    <div class="col-md-4"><label class="form-label small">Fondo página</label><input class="form-control form-control-color w-100" name="background" type="color" value="${UI.esc(b.background || '#08110c')}" /></div>
+                    <div class="col-md-4"><label class="form-label small">Tarjetas</label><input class="form-control form-control-color w-100" name="surface" type="color" value="${UI.esc(b.surface || '#132019')}" /></div>
+                    <div class="col-md-4"><label class="form-label small">Cabecera</label><input class="form-control form-control-color w-100" name="header" type="color" value="${UI.esc(b.header || '#07100b')}" /></div>
+                    <div class="col-md-4"><label class="form-label small">Pie de página</label><input class="form-control form-control-color w-100" name="footer" type="color" value="${UI.esc(b.footer || '#07100b')}" /></div>
+
+                    <div class="col-12"><hr /></div>
+                    <div class="col-md-5"><label class="form-label small">Título video tutorial</label><input class="form-control" name="tutorial_title" value="${UI.esc(pub.tutorial?.title || 'Cómo comprar')}" /></div>
+                    <div class="col-md-7"><label class="form-label small">URL YouTube / Vimeo</label><input class="form-control" name="tutorial_url" value="${UI.esc(pub.tutorial?.url || '')}" placeholder="https://youtube.com/watch?v=..." /></div>
+                    <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="tutorial_enabled" ${pub.tutorial?.enabled ? 'checked' : ''} /><span class="form-check-label small">Mostrar botón de video tutorial en la tienda</span></label></div>
+                  </div>
+                  <button class="btn btn-success rounded-pill px-4 mt-4" type="submit"><i class="bi bi-save me-1"></i>Guardar marca</button>
+                </section>
+              </form>
+
               <section class="panel-card p-4 p-lg-5">
-                <h2 class="h4 mb-3">Configuración regional y marca</h2>
-                <div class="row g-3">
-                  <div class="col-md-6"><label class="form-label">Nombre comercial</label><input class="form-control" name="name" value="${UI.esc(pub.name)}" required /></div>
-                  <div class="col-md-6"><label class="form-label">WhatsApp público (con código de país)</label><input class="form-control" name="phone" value="${UI.esc(pub.phone || '')}" placeholder="573001234567" /></div>
-                  <div class="col-md-4"><label class="form-label">País</label><select class="form-select" name="country_code" id="orgCountrySel">${countryOptionsHtml(pub.country_code)}</select></div>
-                  <div class="col-md-4"><label class="form-label">Moneda</label><input class="form-control" name="currency" id="orgCurrInput" value="${UI.esc(pub.currency)}" required /></div>
-                  <div class="col-md-4"><label class="form-label">Idioma tienda</label>
-                    <select class="form-select" name="language" id="orgLangSel">
-                      <option value="es" ${pub.language === 'es' ? 'selected' : ''}>Español</option>
-                      <option value="pt" ${pub.language === 'pt' ? 'selected' : ''}>Português (Brasil)</option>
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                  <div>
+                    <span class="eyebrow">BYOK · Opcional</span>
+                    <h2 class="h4 mt-1 mb-0">Notificaciones por correo propio</h2>
+                  </div>
+                  <span class="badge text-bg-${mailCfg.provider === 'none' ? 'secondary' : 'success'}">${mailCfg.provider === 'none' ? 'Desactivado' : UI.esc(mailCfg.provider.toUpperCase())}</span>
+                </div>
+                <p class="small text-secondary">Conecta tu propia API Key de <strong>Brevo</strong> (hasta 300 correos/día gratis sin dominio propio) o <strong>Resend</strong> (3.000/mes). La clave se guarda aislada en el servidor y nunca se expone en el sitio público.</p>
+
+                <form id="orgEmailForm" class="row g-3 mt-1">
+                  <div class="col-md-6">
+                    <label class="form-label small">Proveedor</label>
+                    <select class="form-select" name="provider" id="mailProviderSel">
+                      <option value="none" ${mailCfg.provider === 'none' ? 'selected' : ''}>Desactivado (solo confirmación por WhatsApp)</option>
+                      <option value="brevo" ${mailCfg.provider === 'brevo' ? 'selected' : ''}>Brevo (300 correos/día gratis)</option>
+                      <option value="resend" ${mailCfg.provider === 'resend' ? 'selected' : ''}>Resend (3.000 correos/mes gratis)</option>
                     </select>
                   </div>
-                  <input type="hidden" name="phone_prefix" id="orgPrefInput" value="${UI.esc(pub.phone_prefix || '+593')}" />
-                  <input type="hidden" name="id_validation_mode" id="orgDocMode" value="${UI.esc(pub.id_validation_mode || 'GENERIC_ID')}" />
-
-                  <div class="col-12"><hr /></div>
-                  <div class="col-md-4"><label class="form-label small">Color primario / CTA</label><input class="form-control form-control-color w-100" name="primary" type="color" value="${UI.esc(b.primary || '#28d17c')}" /></div>
-                  <div class="col-md-4"><label class="form-label small">Secundario</label><input class="form-control form-control-color w-100" name="secondary" type="color" value="${UI.esc(b.secondary || '#0b0f0d')}" /></div>
-                  <div class="col-md-4"><label class="form-label small">Fondo página</label><input class="form-control form-control-color w-100" name="background" type="color" value="${UI.esc(b.background || '#08110c')}" /></div>
-                  <div class="col-md-4"><label class="form-label small">Tarjetas</label><input class="form-control form-control-color w-100" name="surface" type="color" value="${UI.esc(b.surface || '#132019')}" /></div>
-                  <div class="col-md-4"><label class="form-label small">Cabecera</label><input class="form-control form-control-color w-100" name="header" type="color" value="${UI.esc(b.header || '#07100b')}" /></div>
-                  <div class="col-md-4"><label class="form-label small">Pie de página</label><input class="form-control form-control-color w-100" name="footer" type="color" value="${UI.esc(b.footer || '#07100b')}" /></div>
-
-                  <div class="col-12"><hr /></div>
-                  <div class="col-md-5"><label class="form-label small">Título video tutorial</label><input class="form-control" name="tutorial_title" value="${UI.esc(pub.tutorial?.title || 'Cómo comprar')}" /></div>
-                  <div class="col-md-7"><label class="form-label small">URL YouTube / Vimeo</label><input class="form-control" name="tutorial_url" value="${UI.esc(pub.tutorial?.url || '')}" placeholder="https://youtube.com/watch?v=..." /></div>
-                  <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="tutorial_enabled" ${pub.tutorial?.enabled ? 'checked' : ''} /><span class="form-check-label small">Mostrar botón de video tutorial en la tienda</span></label></div>
-                </div>
-                <button class="btn btn-success rounded-pill px-4 mt-4" type="submit"><i class="bi bi-save me-1"></i>Guardar configuración</button>
+                  <div class="col-md-6">
+                    <label class="form-label small">Nombre remitente</label>
+                    <input class="form-control" name="fromName" value="${UI.esc(mailCfg.fromName || pub.name)}" />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small">Correo remitente verificado *</label>
+                    <input class="form-control" name="fromEmail" type="email" value="${UI.esc(mailCfg.fromEmail || '')}" placeholder="notificaciones@tudominio.com" />
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small">Correo de respuesta (Reply-To)</label>
+                    <input class="form-control" name="replyTo" type="email" value="${UI.esc(mailCfg.replyTo || '')}" placeholder="soporte@tudominio.com" />
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small">API Key ${mailCfg.hasApiKey ? `(guardada ${UI.esc(mailCfg.apiKeyHint)} — deja vacío para conservarla)` : ''}</label>
+                    <input class="form-control" name="apiKey" type="password" autocomplete="new-password" placeholder="${mailCfg.hasApiKey ? 'Dejar vacío para conservar clave actual' : 'Pega aquí tu API Key'}" />
+                  </div>
+                  <div class="col-12">
+                    <label class="form-check">
+                      <input class="form-check-input" type="checkbox" name="sendOnApproved" ${mailCfg.sendOnApproved ? 'checked' : ''} />
+                      <span class="form-check-label small">Enviar correo automático con los boletos al aprobar un pago</span>
+                    </label>
+                  </div>
+                  <div class="col-12 d-flex flex-wrap gap-2">
+                    <button class="btn btn-success rounded-pill px-4" type="submit"><i class="bi bi-save me-1"></i>Guardar correo</button>
+                    <button id="btnTestEmail" class="btn btn-outline-info rounded-pill px-4" type="button"><i class="bi bi-send me-1"></i>Enviar correo de prueba</button>
+                  </div>
+                </form>
               </section>
             </div>
+
             <div class="col-xl-5">
               <section class="panel-card p-4 mb-4">
                 <h3 class="h5 mb-3">Logo de la organización</h3>
                 ${b.logo_url ? `<img src="${UI.esc(b.logo_url)}" class="img-fluid rounded-3 mb-3" style="max-height:70px" />` : ''}
                 <input class="form-control" id="orgLogoFile" type="file" accept="image/*" />
-                <div class="form-text">Se muestra en la cabecera, pie de página y enlace público.</div>
+                <div class="form-text">Se guarda al pulsar "Guardar marca".</div>
               </section>
               <section class="panel-card p-4">
                 <h3 class="h5 mb-3">Vista previa de paleta</h3>
@@ -785,7 +1024,7 @@ window.RifaAdminViews = (function () {
                 </div>
               </section>
             </div>
-          </form>`;
+          </div>`;
 
         document.getElementById('orgCountrySel').onchange = (e) => {
           const c = I18n.getCountry(e.target.value);
@@ -828,6 +1067,33 @@ window.RifaAdminViews = (function () {
           });
           UI.toast('Marca y configuración regional guardadas.');
           renderAdminPanel(UI, 'org');
+        };
+
+        document.getElementById('orgEmailForm').onsubmit = async (e) => {
+          e.preventDefault();
+          try {
+            const fd = new FormData(e.target);
+            await RifaApi.call('admin.email.save', {
+              orgId: org.org_id,
+              provider: fd.get('provider'),
+              fromName: fd.get('fromName'),
+              fromEmail: fd.get('fromEmail'),
+              replyTo: fd.get('replyTo'),
+              apiKey: fd.get('apiKey'),
+              sendOnApproved: fd.get('sendOnApproved') === 'on'
+            });
+            UI.toast('Configuración de correo guardada.');
+            renderAdminPanel(UI, 'org');
+          } catch (err) { UI.toast(err.message, true); }
+        };
+
+        document.getElementById('btnTestEmail').onclick = async () => {
+          const dest = prompt('¿A qué correo deseas enviar la prueba?', session.user?.email || '');
+          if (!dest) return;
+          try {
+            const res = await RifaApi.call('admin.email.test', { orgId: org.org_id, testEmail: dest });
+            UI.toast(`Correo de prueba enviado a ${res.to} vía ${res.provider.toUpperCase()}.`);
+          } catch (err) { UI.toast(err.message, true); }
         };
       }
 

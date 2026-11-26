@@ -36,6 +36,19 @@
       border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 40%, transparent);
     }
     .lite-spinner-wrap { display: grid; place-items: center; min-height: 45vh; }
+    .public-brand-shell main .btn-brand-outline {
+  --bs-btn-color: var(--brand-accent-bg, var(--brand-primary));
+  --bs-btn-border-color: var(--brand-accent-bg, var(--brand-primary));
+  --bs-btn-hover-bg: var(--brand-accent-bg, var(--brand-primary));
+  --bs-btn-hover-border-color: var(--brand-accent-bg, var(--brand-primary));
+    }
+    .public-brand-shell main .btn-brand-primary {
+      border-color: color-mix(in srgb, var(--brand-background-contrast) 18%, var(--brand-primary));
+    }
+    .public-brand-shell main > section > .container .storefront-kicker,
+    .public-brand-shell .storefront-trust-row i {
+      color: var(--brand-accent-bg, var(--brand-primary)) !important;
+    }
   </style>
 </head>
 <body class="platform-shell">

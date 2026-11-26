@@ -49,11 +49,47 @@
     $app.innerHTML = '<div class="lite-spinner-wrap"><div class="spinner-border text-success"></div></div>';
   }
 
-  function applyPlatformShell() {
-    document.body.className = 'platform-shell';
-    document.body.style.cssText = '';
-    const wa = document.getElementById('wa-float-slot');
-    if (wa) wa.innerHTML = '';
+  let currentRouteKey = '';
+
+  function scrollToHash(hash) {
+    if (!hash || hash === '#') return false;
+    const target = document.querySelector(hash);
+    if (!target) return false;
+    const top = target.getBoundingClientRect().top + window.scrollY - 84;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    return true;
+  }
+
+  function applyBrand(org) {
+    const b = org?.brand || {};
+    const primary = b.primary || '#28d17c';
+    const secondary = b.secondary || '#0b0f0d';
+    const bg = b.background || '#08110c';
+    const surface = b.surface || '#132019';
+    const header = b.header || '#07100b';
+    const footer = b.footer || '#07100b';
+
+    const pC = I18n.contrastFor(primary);
+    const sC = I18n.contrastFor(secondary);
+    const bgC = I18n.contrastFor(bg);
+    const sfC = I18n.contrastFor(surface);
+    const hC = I18n.contrastFor(header);
+    const fC = I18n.contrastFor(footer);
+
+    // Si primario y fondo tienen la misma luminosidad (ej. blanco sobre blanco), busca un acento legible
+    let accentOnBg = primary;
+    if (pC === bgC) {
+      if (I18n.contrastFor(surface) !== bgC) accentOnBg = surface;
+      else if (I18n.contrastFor(header) !== bgC) accentOnBg = header;
+      else if (sC !== bgC) accentOnBg = secondary;
+      else accentOnBg = bgC;
+    }
+
+    document.body.className = `public-brand-shell brand-theme-custom ${sfC === '#08110c' ? 'brand-surface-light' : 'brand-surface-dark'}`;
+    document.body.style.cssText =
+      `--brand-primary:${primary};--brand-secondary:${secondary};--brand-background:${bg};--brand-surface:${surface};--brand-header:${header};--brand-footer:${footer};` +
+      `--brand-primary-contrast:${pC};--brand-secondary-contrast:${sC};--brand-background-contrast:${bgC};--brand-surface-contrast:${sfC};--brand-header-contrast:${hC};--brand-footer-contrast:${fC};` +
+      `--brand-accent-bg:${accentOnBg};--tenant-primary:${accentOnBg};--tenant-primary-contrast:${I18n.contrastFor(accentOnBg)};--tenant-surface:${surface};--tenant-text:${sfC};--tenant-border:rgba(128,128,128,.28);`;
   }
 
   function applyBrand(org) {
@@ -106,12 +142,12 @@
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
             <div class="collapse navbar-collapse" id="mainNav">
               <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-                <a class="nav-link" href="${esc(opts.homePath)}#paquetes">${t('navTickets')}</a>
-                <a class="nav-link" href="${esc(opts.homePath)}#como-funciona">${t('navHow')}</a>
+                <a class="nav-link" href="${esc(opts.homePath)}#paquetes" data-link>${t('navTickets')}</a>
+                <a class="nav-link" href="${esc(opts.homePath)}#como-funciona" data-link>${t('navHow')}</a>
                 <a class="nav-link" href="${esc(opts.historyPath)}" data-link>${t('navWinners')}</a>
                 <a class="btn btn-brand-outline rounded-pill px-4" href="${esc(opts.consultPath)}" data-link><i class="bi bi-search me-1"></i>${t('navLookup')}</a>
-                <a class="btn btn-brand-primary rounded-pill px-4" href="${esc(opts.homePath)}#paquetes"><i class="bi bi-ticket-perforated me-1"></i>${t('navBuy')}</a>
-              </div>
+                <a class="btn btn-brand-primary rounded-pill px-4" href="${esc(opts.homePath)}#paquetes" data-link><i class="bi bi-ticket-perforated me-1"></i>${t('navBuy')}</a>
+                              </div>
             </div>
           </div>
         </nav>`;
@@ -176,12 +212,47 @@
 
   function navigate(target) {
     const url = new URL(target, window.location.origin);
-    const full = url.pathname + url.search + url.hash;
+    const nextKey = url.pathname + url.search;
+    const curKey = window.location.pathname + window.location.search;
+    const full = nextKey + url.hash;
+
+    if (nextKey === curKey && url.hash) {
+      window.history.replaceState({}, '', full);
+      scrollToHash(url.hash);
+      return;
+    }
     if (window.location.pathname + window.location.search + window.location.hash !== full) {
       window.history.pushState({}, '', full);
     }
     router(url.hash);
   }
+
+  window.addEventListener('popstate', () => {
+    const nextKey = window.location.pathname + window.location.search;
+    if (nextKey === currentRouteKey && window.location.hash) {
+      scrollToHash(window.location.hash);
+      return;
+    }
+    router(window.location.hash);
+  });
+
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    const href = a.getAttribute('href') || '';
+    if (href.startsWith('#')) {
+      e.preventDefault();
+      if (href.length > 1) {
+        window.history.replaceState({}, '', window.location.pathname + window.location.search + href);
+        scrollToHash(href);
+      }
+      return;
+    }
+    if (a.hasAttribute('data-link')) {
+      e.preventDefault();
+      navigate(href);
+    }
+  });
 
   const UI = { $app, esc, toast, openModal, closeModal, copyText, showSpinner, clearTimers, setTimer, applyPlatformShell, applyBrand, renderHeader, renderFooter, navigate, logout };
   window.RifaUI = UI;
@@ -232,8 +303,7 @@
     }
 
     if (scrollHash) {
-      const target = document.querySelector(scrollHash);
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => scrollToHash(scrollHash), 60);
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
