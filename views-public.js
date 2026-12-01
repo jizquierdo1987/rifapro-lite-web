@@ -1040,7 +1040,11 @@ window.RifaPublicViews = (function () {
                     </div>
                     <div class="form-check mt-4">
                       <input class="form-check-input" type="checkbox" id="acceptTerms" required />
-                      <label class="form-check-label small" for="acceptTerms">${t('termsText')}</label>
+                      <label class="form-check-label small" for="acceptTerms">
+                        ${t('termsText')}
+                        <a href="${base}/terminos" target="_blank" rel="noopener">Términos y Condiciones</a> ·
+                        <a href="${base}/privacidad" target="_blank" rel="noopener">Política de Privacidad</a>
+                      </label>
                     </div>
                     <button id="btnSubmitOrder" class="btn btn-success btn-lg w-100 rounded-pill mt-4" type="submit">
                       <i class="bi bi-lock-fill me-1"></i> ${t('ctaReserve')}
@@ -1513,6 +1517,191 @@ window.RifaPublicViews = (function () {
         </div>
       </main>`;
   }
+  /* ==================== 7. PÁGINAS LEGALES WHITE-LABEL ==================== */
 
-  return { renderPlatformHome, renderLogin, renderStorefront, renderCheckout, renderOrder, renderLookup, renderHistory };
+  async function renderLegal(UI, ctx) {
+    UI.showSpinner();
+    try {
+      const boot = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
+      const org = boot.organization;
+      const { base, home } = publicNav(UI, org, ctx.customDomainMode);
+      renderWaFloat(org, boot.raffle);
+
+      const p = org.publicProfile || {};
+      const country = I18n.getCountry(org.country_code);
+      const isPt = I18n.getLang(org) === 'pt';
+      const docType = ctx.docType || 'terminos';
+      const minAge = Number(p.legal_min_age || 18);
+      const siteHost = p.legal_website || window.location.host;
+      const updatedDate = p.legal_updated_at || new Date().toISOString().slice(0, 10);
+
+      const privacyLawMap = {
+        DO: 'la Ley 172-13 sobre Protección de Datos Personales de la República Dominicana',
+        EC: 'la Ley Orgánica de Protección de Datos Personales (LOPDP) del Ecuador',
+        CO: 'la Ley 1581 de 2012 sobre Protección de Datos Personales de Colombia',
+        PE: 'la Ley N.° 29733 de Protección de Datos Personales del Perú',
+        MX: 'la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (LFPDPPP) de México',
+        BR: 'a Lei Geral de Proteção de Dados Pessoais (LGPD — Lei nº 13.709/2018) do Brasil',
+        CL: 'la Ley N.° 19.628 sobre Protección de la Vida Privada de Chile',
+        US: 'las leyes aplicables de privacidad y protección al consumidor'
+      };
+      const privacyLaw = privacyLawMap[String(org.country_code || '').toUpperCase()] || 'la normativa vigente de protección de datos personales aplicable';
+
+      const igDisplay = p.instagram
+        ? (/^https?:\/\//i.test(p.instagram) ? p.instagram : '@' + p.instagram.replace(/^@+/, ''))
+        : '';
+
+      const operatorRows = [
+        [isPt ? 'Responsável' : 'Responsable', p.legal_responsible || org.name],
+        [isPt ? 'Nome comercial' : 'Nombre comercial', p.legal_commercial_name || org.name],
+        [isPt ? 'Endereço' : 'Domicilio', p.legal_address || country.name],
+        [isPt ? 'Site oficial' : 'Sitio web', siteHost],
+        ['WhatsApp', [org.phone || '', p.contact_hours || ''].filter(Boolean).join(' · ')],
+        [isPt ? 'E-mail' : 'Correo', p.contact_email || ''],
+        ['Instagram', igDisplay]
+      ].filter((r) => r[1]);
+
+      const operatorCardHtml = `
+        <div class="legal-operator-card mt-3">
+          ${operatorRows.map((r) => `<div class="legal-operator-row"><span>${UI.esc(r[0])}</span><strong>${UI.esc(r[1])}</strong></div>`).join('')}
+        </div>`;
+
+      let pageTitle = '';
+      let bodyHtml = '';
+
+      if (docType === 'terminos') {
+        pageTitle = isPt ? 'Termos e Condições' : 'Términos y Condiciones';
+        bodyHtml = isPt ? `
+          <p class="storefront-muted">Bem-vindo à <strong>${UI.esc(org.name)}</strong> ("a Plataforma"). Ao acessar e utilizar este site (${UI.esc(siteHost)}), você concorda em cumprir estes termos e condições.</p>
+          <h2 class="legal-section-title">Identificação do operador</h2>
+          ${operatorCardHtml}
+          <h2 class="legal-section-title">1. Natureza do serviço</h2>
+          <p><strong>${UI.esc(org.name)}</strong> é uma plataforma de campanhas e sorteios promocionais. Os participantes adquirem números únicos que lhes dão a possibilidade de concorrer aos prêmios divulgados em cada campanha. A participação é voluntária e sujeita à disponibilidade de números.</p>
+          <h2 class="legal-section-title">2. Requisitos de participação</h2>
+          <ul>
+            <li>Ser maior de <strong>${minAge} anos</strong>.</li>
+            <li>Fornecer dados pessoais verídicos (nome completo, documento, WhatsApp e e-mail) para validação e entrega de eventuais prêmios.</li>
+          </ul>
+          <h2 class="legal-section-title">3. Compras, pagamentos e verificação</h2>
+          <p>Os números selecionados ou sorteados ficam reservados temporariamente até a validação do comprovante de pagamento pela equipe organizadora. Somente pedidos com estado <strong>Pago / Confirmado</strong> participam oficialmente da campanha e dos prêmios instantâneos.</p>
+          <h2 class="legal-section-title">4. Prêmios instantâneos e entrega</h2>
+          <p>Quando uma campanha inclui prêmios instantâneos, os números premiados são selados previamente com assinatura criptográfica SHA-256. Antes de entregar qualquer prêmio, o organizador verificará a identidade do titular conforme o documento registrado no pedido.</p>
+          <h2 class="legal-section-title">5. Desvinculação de plataformas externas</h2>
+          <p>Esta campanha não é patrocinada, avalizada nem administrada pela Meta Platforms, Inc., nem está associada ao Instagram, Facebook ou WhatsApp.</p>
+        ` : `
+          <p class="storefront-muted">Bienvenido a <strong>${UI.esc(org.name)}</strong> (en adelante "la Plataforma"), operada en ${UI.esc(country.name)}. Al acceder y utilizar este sitio web (${UI.esc(siteHost)}), usted acepta cumplir con los siguientes términos y condiciones.</p>
+          <h2 class="legal-section-title">Identificación del operador</h2>
+          ${operatorCardHtml}
+          <h2 class="legal-section-title">1. Naturaleza del servicio</h2>
+          <p><strong>${UI.esc(org.name)}</strong> es una plataforma de dinámicas promocionales con premios de vehículos, equipos, efectivo y otros bienes. Los participantes adquieren boletos únicos que les otorgan la posibilidad de ganar los premios anunciados en cada actividad. La participación es completamente voluntaria y está sujeta a disponibilidad de números.</p>
+          <h2 class="legal-section-title">2. Requisitos de participación</h2>
+          <ul>
+            <li>Ser mayor de <strong>${minAge} años</strong>.</li>
+            <li>Proporcionar datos personales verídicos (nombre completo, documento de identidad, número de WhatsApp y correo electrónico).</li>
+          </ul>
+          <h2 class="legal-section-title">3. Reservas, pagos y confirmación</h2>
+          <p>Al iniciar una compra, los números quedan reservados temporalmente mientras el comprador realiza el pago y sube su comprobante. Únicamente los pedidos verificados y aprobados en estado <strong>Pagado</strong> participan en la actividad y habilitan la descarga del boleto digital oficial.</p>
+          <h2 class="legal-section-title">4. Premios instantáneos y entrega</h2>
+          <p>Cuando la actividad incluye números premiados al instante, estos son generados al azar y sellados con hash criptográfico SHA-256 antes de abrir ventas. Para entregar cualquier premio principal o instantáneo, el organizador verificará que el titular coincida con el documento registrado en el pedido ganador.</p>
+          <h2 class="legal-section-title">5. Aviso sobre plataformas de terceros</h2>
+          <p>Esta actividad no está patrocinada, avalada ni administrada por Meta Platforms, Inc., ni está asociada a Instagram, Facebook o WhatsApp.</p>`;
+      } else if (docType === 'privacidad') {
+        pageTitle = isPt ? 'Política de Privacidade' : 'Política de Privacidad';
+        bodyHtml = isPt ? `
+          <p class="storefront-muted"><strong>${UI.esc(org.name)}</strong> compromete-se a proteger a privacidade dos dados pessoais dos seus usuários, conforme ${UI.esc(privacyLaw)}.</p>
+          <h2 class="legal-section-title">Responsável pelo tratamento</h2>
+          ${operatorCardHtml}
+          <h2 class="legal-section-title">1. Dados coletados</h2>
+          <ul>
+            <li><strong>Nome completo e documento:</strong> para identificar o participante e validar a entrega de prêmios.</li>
+            <li><strong>WhatsApp e e-mail:</strong> para confirmação de pedidos, consulta de bilhetes e contato com ganhadores.</li>
+            <li><strong>Comprovante de pagamento:</strong> armazenado de forma privada exclusivamente para validação financeira.</li>
+          </ul>
+          <h2 class="legal-section-title">2. Uso e proteção das informações</h2>
+          <p>Utilizamos os dados exclusivamente para processar compras, atribuir números únicos, publicar nomes abreviados no ranking/ganhadores (ex.: "Carlos M.") e atender solicitações de suporte. Não vendemos nem compartilhamos seus dados com terceiros para fins publicitários.</p>
+          <h2 class="legal-section-title">3. Direitos do titular</h2>
+          <p>Você pode solicitar acesso, retificação ou exclusão dos seus dados entrando em contato pelos canais oficiais indicados acima.</p>
+        ` : `
+          <p class="storefront-muted"><strong>${UI.esc(org.name)}</strong> se compromete a proteger la privacidad de los datos personales de sus usuarios, conforme a ${UI.esc(privacyLaw)}.</p>
+          <h2 class="legal-section-title">Responsable del tratamiento</h2>
+          ${operatorCardHtml}
+          <h2 class="legal-section-title">1. Datos que recopilamos</h2>
+          <ul>
+            <li><strong>Nombre completo y documento de identidad:</strong> para identificar al participante y verificar al titular en caso de resultar ganador.</li>
+            <li><strong>Número de WhatsApp y correo electrónico:</strong> para confirmación de pagos, consulta de boletos y coordinación de entrega de premios.</li>
+            <li><strong>Comprobante de pago (voucher):</strong> almacenado de manera privada únicamente para validar la transacción.</li>
+            <li><strong>Ciudad y provincia/departamento:</strong> para estadísticas y coordinación logística de entregas.</li>
+          </ul>
+          <h2 class="legal-section-title">2. Uso de los datos</h2>
+          <p>Los datos se utilizan exclusivamente para procesar y validar compras de boletos, asignar números únicos, prevenir fraudes, mostrar iniciales públicas en rankings o ganadores (por ejemplo, "Carlos M.") y brindar soporte. Nunca vendemos ni cedemos bases de datos a terceros con fines comerciales.</p>
+          <h2 class="legal-section-title">3. Derechos del titular</h2>
+          <p>El participante puede solicitar en cualquier momento la actualización, rectificación o eliminación de sus datos personales a través de los canales oficiales de contacto detallados en esta página.</p>`;
+      } else {
+        pageTitle = isPt ? 'Política de Cookies' : 'Política de Cookies';
+        bodyHtml = isPt ? `
+          <p class="storefront-muted">Esta política explica como <strong>${UI.esc(org.name)}</strong> utiliza armazenamento local e tecnologias similares em ${UI.esc(siteHost)}.</p>
+          <h2 class="legal-section-title">1. O que são cookies e armazenamento local?</h2>
+          <p>São pequenos arquivos ou registros salvos no navegador do seu dispositivo para manter a plataforma rápida, segura e funcional durante a sua navegação.</p>
+          <h2 class="legal-section-title">2. Tecnologias estritamente necessárias</h2>
+          <ul>
+            <li><strong>Reserva temporária de bilhetes (sessionStorage):</strong> mantém os números selecionados enquanto você conclui o checkout.</li>
+            <li><strong>Cache rápido da loja (localStorage):</strong> acelera o carregamento em celulares sem armazenar dados sensíveis de pagamento.</li>
+            <li><strong>Recursos de terceiros (CDN):</strong> Bootstrap e ícones carregados via jsDelivr para a interface visual.</li>
+          </ul>
+          <h2 class="legal-section-title">3. O que NÃO utilizamos</h2>
+          <ul>
+            <li>Não utilizamos cookies de rastreamento publicitário de terceiros.</li>
+            <li>Não vendemos perfis de navegação.</li>
+          </ul>
+          <h2 class="legal-section-title">4. Controle no navegador</h2>
+          <p>Você pode limpar ou bloquear cookies e dados do site a qualquer momento nas configurações do seu navegador.</p>
+        ` : `
+          <p class="storefront-muted">Esta política explica cómo <strong>${UI.esc(org.name)}</strong> utiliza almacenamiento local y cookies técnicas en ${UI.esc(siteHost)}.</p>
+          <h2 class="legal-section-title">1. ¿Qué son las cookies y el almacenamiento local?</h2>
+          <p>Son pequeños archivos o registros que el navegador guarda en tu dispositivo para mantener el funcionamiento técnico del sitio, acelerar la carga en móviles y recordar el estado de tu selección.</p>
+          <h2 class="legal-section-title">2. Almacenamiento que utilizamos</h2>
+          <ul>
+            <li><strong>Estrictamente necesario (sessionStorage):</strong> conserva temporalmente los números que reservaste mientras completas tu compra y protege las sesiones administrativas.</li>
+            <li><strong>Rendimiento local (localStorage):</strong> guarda una copia ligera de la portada pública para que la tienda abra más rápido en tu celular, sin almacenar datos bancarios ni comprobantes.</li>
+            <li><strong>Recursos externos (CDN):</strong> carga estilos e íconos visuales desde jsDelivr (Bootstrap / Bootstrap Icons) para garantizar compatibilidad en todos los dispositivos.</li>
+          </ul>
+          <h2 class="legal-section-title">3. Cookies que NO utilizamos</h2>
+          <ul>
+            <li>No utilizamos cookies de rastreo publicitario invasivo.</li>
+            <li>No comercializamos historiales de navegación con terceros.</li>
+          </ul>
+          <h2 class="legal-section-title">4. Control de cookies</h2>
+          <p>Puedes eliminar o restringir el almacenamiento local y las cookies en cualquier momento desde la configuración de privacidad de tu navegador (Chrome, Safari, Firefox o Edge).</p>`;
+      }
+
+      UI.$app.innerHTML = `
+        <main class="storefront-shell theme-custom py-5">
+          <div class="container py-2">
+            <div class="legal-page-wrap">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <a class="btn btn-brand-outline rounded-pill px-4" href="${UI.esc(home)}" data-link>
+                  <i class="bi bi-arrow-left me-1"></i>${isPt ? 'Voltar ao início' : 'Volver al inicio'}
+                </a>
+                <div class="d-flex flex-wrap gap-2">
+                  <a class="btn btn-sm ${docType === 'terminos' ? 'btn-brand-primary' : 'btn-brand-outline'} rounded-pill px-3" href="${UI.esc(base)}/terminos" data-link>${isPt ? 'Termos' : 'Términos'}</a>
+                  <a class="btn btn-sm ${docType === 'privacidad' ? 'btn-brand-primary' : 'btn-brand-outline'} rounded-pill px-3" href="${UI.esc(base)}/privacidad" data-link>${isPt ? 'Privacidade' : 'Privacidad'}</a>
+                  <a class="btn btn-sm ${docType === 'cookies' ? 'btn-brand-primary' : 'btn-brand-outline'} rounded-pill px-3" href="${UI.esc(base)}/cookies" data-link>Cookies</a>
+                </div>
+              </div>
+
+              <article class="panel-card p-4 p-lg-5 legal-document">
+                <span class="storefront-kicker">${UI.esc(org.name)}</span>
+                <h1 class="display-6 fw-bold mt-2 mb-1">${UI.esc(pageTitle)}</h1>
+                <div class="small storefront-muted mb-4">${isPt ? 'Última atualização' : 'Última actualización'}: ${UI.esc(updatedDate)}</div>
+                ${bodyHtml}
+              </article>
+            </div>
+          </div>
+        </main>`;
+    } catch (err) {
+      UI.toast(err.message, true);
+      UI.navigate('/');
+    }
+  }
+  return { renderPlatformHome, renderLogin, renderStorefront, renderCheckout, renderOrder, renderLookup, renderHistory, renderLegal };
 })();

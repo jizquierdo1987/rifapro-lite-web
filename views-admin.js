@@ -1154,6 +1154,7 @@ window.RifaAdminViews = (function () {
         ]);
         const pub = bootPub.organization;
         const b = pub.brand || {};
+        const pp = pub.publicProfile || {};
 
         $body.innerHTML = `
           <div class="row g-4">
@@ -1187,6 +1188,23 @@ window.RifaAdminViews = (function () {
                     <div class="col-md-5"><label class="form-label small">Título video tutorial</label><input class="form-control" name="tutorial_title" value="${UI.esc(pub.tutorial?.title || 'Cómo comprar')}" /></div>
                     <div class="col-md-7"><label class="form-label small">URL YouTube / Vimeo</label><input class="form-control" name="tutorial_url" value="${UI.esc(pub.tutorial?.url || '')}" placeholder="https://youtube.com/watch?v=..." /></div>
                     <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="tutorial_enabled" ${pub.tutorial?.enabled ? 'checked' : ''} /><span class="form-check-label small">Mostrar botón de video tutorial en la tienda</span></label></div>
+
+                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Contacto y Redes Sociales (pie de página)</div></div>
+                    <div class="col-md-6"><label class="form-label small">Correo público de contacto</label><input class="form-control" name="contact_email" type="email" value="${UI.esc(pp.contact_email || '')}" placeholder="contacto@tumarca.com" /></div>
+                    <div class="col-md-6"><label class="form-label small">Horario / nota de atención</label><input class="form-control" name="contact_hours" value="${UI.esc(pp.contact_hours || '')}" placeholder="Ej. Atención de 10:00 a.m. a 11:00 p.m." /></div>
+                    <div class="col-12"><label class="form-label small">Subtítulo de "Síguenos"</label><input class="form-control" name="social_tagline" value="${UI.esc(pp.social_tagline || '')}" placeholder="Dinámicas en vivo y resultados oficiales" /></div>
+                    <div class="col-md-6"><label class="form-label small">Instagram (@usuario o URL)</label><input class="form-control" name="instagram" value="${UI.esc(pp.instagram || '')}" placeholder="@sorteosrd" /></div>
+                    <div class="col-md-6"><label class="form-label small">TikTok (@usuario o URL)</label><input class="form-control" name="tiktok" value="${UI.esc(pp.tiktok || '')}" placeholder="@sorteosrd" /></div>
+                    <div class="col-md-6"><label class="form-label small">Facebook (usuario o URL)</label><input class="form-control" name="facebook" value="${UI.esc(pp.facebook || '')}" placeholder="https://facebook.com/..." /></div>
+                    <div class="col-md-6"><label class="form-label small">YouTube (canal o URL)</label><input class="form-control" name="youtube" value="${UI.esc(pp.youtube || '')}" placeholder="https://youtube.com/@..." /></div>
+
+                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Datos Legales (Términos, Privacidad y Cookies)</div></div>
+                    <div class="col-md-6"><label class="form-label small">Responsable legal / Titular</label><input class="form-control" name="legal_responsible" value="${UI.esc(pp.legal_responsible || '')}" placeholder="Nombre completo o razón social" /></div>
+                    <div class="col-md-6"><label class="form-label small">Nombre comercial / Registro (ONAPI / RUC / NIT)</label><input class="form-control" name="legal_commercial_name" value="${UI.esc(pp.legal_commercial_name || '')}" placeholder="Ej. Sorteos RD, registrado ante ONAPI" /></div>
+                    <div class="col-md-6"><label class="form-label small">Domicilio legal</label><input class="form-control" name="legal_address" value="${UI.esc(pp.legal_address || '')}" placeholder="Ej. Santo Domingo, República Dominicana" /></div>
+                    <div class="col-md-4"><label class="form-label small">Sitio web oficial</label><input class="form-control" name="legal_website" value="${UI.esc(pp.legal_website || '')}" placeholder="tudominio.com" /></div>
+                    <div class="col-md-2"><label class="form-label small">Edad mín.</label><input class="form-control" name="legal_min_age" type="number" min="13" max="25" value="${Number(pp.legal_min_age || 18)}" /></div>
+                    <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="show_meta_disclaimer" ${pp.show_meta_disclaimer !== false ? 'checked' : ''} /><span class="form-check-label small">Mostrar aviso legal de Meta / Instagram / WhatsApp (+18) en el pie de página</span></label></div>
                   </div>
                   <button class="btn btn-success rounded-pill px-4 mt-4" type="submit"><i class="bi bi-save me-1"></i>Guardar marca</button>
                 </section>
@@ -1291,11 +1309,27 @@ window.RifaAdminViews = (function () {
             const enc = await RifaApi.fileToOptimizedBase64(f);
             brand.logo_file_id = (await RifaApi.call('admin.media.upload', { orgId: org.org_id, category: 'brand-logo', ...enc })).fileId;
           }
+          const publicProfile = {
+            contact_email: fd.get('contact_email') || '',
+            contact_hours: fd.get('contact_hours') || '',
+            social_tagline: fd.get('social_tagline') || '',
+            instagram: fd.get('instagram') || '',
+            tiktok: fd.get('tiktok') || '',
+            facebook: fd.get('facebook') || '',
+            youtube: fd.get('youtube') || '',
+            legal_responsible: fd.get('legal_responsible') || '',
+            legal_commercial_name: fd.get('legal_commercial_name') || '',
+            legal_address: fd.get('legal_address') || '',
+            legal_website: fd.get('legal_website') || '',
+            legal_min_age: Number(fd.get('legal_min_age') || 18),
+            show_meta_disclaimer: fd.get('show_meta_disclaimer') === 'on'
+          };
           await RifaApi.call('admin.org.update', {
             orgId: org.org_id, name: fd.get('name'), phone: fd.get('phone'),
             country_code: fd.get('country_code'), currency: fd.get('currency'),
             phone_prefix: fd.get('phone_prefix'), id_validation_mode: fd.get('id_validation_mode'),
-            brand
+            brand,
+            publicProfile
           });
           UI.toast('Marca y configuración regional guardadas.');
           renderAdminPanel(UI, 'org');

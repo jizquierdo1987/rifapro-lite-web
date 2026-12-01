@@ -2362,3 +2362,108 @@ html[data-platform-theme="light"] body.platform-shell .mfa-recovery-grid code { 
 
   transform: scale(1.12);
 }
+
+/* =========================================================
+   V3.5 — FOOTER CONTACTO / REDES, PÁGINAS LEGALES Y MODO CLARO
+   ========================================================= */
+.sf-footer-heading {
+  font-size: .82rem;
+  font-weight: 900;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--brand-footer-contrast, #ffffff);
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .9rem;
+}
+.sf-footer-heading i { color: var(--brand-primary, #28d17c); font-size: 1rem; }
+.sf-footer-contact-list { display: grid; gap: .55rem; }
+.sf-footer-contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  color: color-mix(in srgb, var(--brand-footer-contrast, #ffffff) 82%, transparent 18%) !important;
+  text-decoration: none;
+  font-size: .92rem;
+}
+.sf-footer-contact-item:hover { color: var(--brand-footer-contrast, #ffffff) !important; }
+.sf-footer-contact-item i { color: var(--brand-primary, #28d17c); }
+.sf-social-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .75rem; }
+.sf-social-btn {
+  width: 2.5rem;
+  height: 2.5rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: .75rem;
+  border: 1px solid color-mix(in srgb, var(--brand-footer-contrast, #ffffff) 20%, transparent 80%);
+  background: color-mix(in srgb, var(--brand-footer-contrast, #ffffff) 6%, transparent 94%);
+  color: var(--brand-footer-contrast, #ffffff) !important;
+  font-size: 1.1rem;
+  text-decoration: none;
+  transition: transform .15s ease, border-color .15s ease, background-color .15s ease;
+}
+.sf-social-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-primary, #28d17c);
+  background: color-mix(in srgb, var(--brand-primary, #28d17c) 18%, transparent 82%);
+  color: var(--brand-primary, #28d17c) !important;
+}
+.sf-footer-divider {
+  border-top: 1px solid color-mix(in srgb, var(--brand-footer-contrast, #ffffff) 12%, transparent 88%);
+}
+.sf-meta-disclaimer {
+  font-size: .76rem;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--brand-footer-contrast, #ffffff) 58%, transparent 42%);
+  text-align: center;
+}
+
+.legal-page-wrap { max-width: 900px; margin: 0 auto; }
+.legal-section-title {
+  color: var(--brand-primary, #28d17c) !important;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 2rem;
+  margin-bottom: .75rem;
+}
+.legal-operator-card {
+  border-radius: 1.1rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 32%, transparent 68%);
+  background: color-mix(in srgb, var(--brand-surface, #132019) 88%, var(--brand-primary, #28d17c) 12%);
+}
+.legal-operator-row {
+  display: grid;
+  grid-template-columns: 11.5rem 1fr;
+  gap: .5rem 1rem;
+  padding: .5rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--brand-surface-contrast, #ffffff) 10%, transparent 90%);
+  font-size: .92rem;
+}
+.legal-operator-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.legal-operator-row span {
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--brand-surface-contrast, #ffffff) 62%, transparent 38%);
+}
+.legal-operator-row strong {
+  font-weight: 600;
+  color: var(--brand-surface-contrast, #ffffff);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 575.98px) {
+  .legal-operator-row { grid-template-columns: 1fr; gap: .15rem; }
+}
+
+/* Fix contraste de <code> en modo claro del panel /admin */
+html[data-platform-theme="light"] body.platform-shell code {
+  color: #0f5132;
+  background: rgba(20, 118, 69, .10);
+  padding: .1rem .35rem;
+  border-radius: .35rem;
+}

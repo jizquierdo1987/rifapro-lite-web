@@ -165,21 +165,79 @@
     if (btnT) btnT.onclick = togglePlatformTheme;
   }
 
+  function normSocialUrl(raw, basePrefix) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    const handle = s.replace(/^@+/, '');
+    return basePrefix + encodeURIComponent(handle);
+  }
+
   function renderFooter(opts) {
     const year = new Date().getFullYear();
     if (opts.mode === 'public' && opts.org) {
-      const t = (k) => I18n.t(opts.org, k);
+      const org = opts.org;
+      const p = org.publicProfile || {};
+      const isPt = I18n.getLang(org) === 'pt';
+      const base = opts.homePath === '/' ? '' : String(opts.homePath || '').replace(/\/+$/, '');
+      const waDigits = String(org.phone || '').replace(/\D/g, '');
+      const waUrl = waDigits ? `https://wa.me/${waDigits}` : '';
+      const igUrl = normSocialUrl(p.instagram, 'https://instagram.com/');
+      const ttUrl = normSocialUrl(p.tiktok, 'https://tiktok.com/@');
+      const fbUrl = normSocialUrl(p.facebook, 'https://facebook.com/');
+      const ytUrl = normSocialUrl(p.youtube, 'https://youtube.com/@');
+      const minAge = Number(p.legal_min_age || 18);
+      const showMeta = p.show_meta_disclaimer !== false;
+      const tagline = p.social_tagline || (isPt ? 'Campanhas ao vivo e resultados oficiais' : 'Dinámicas en vivo y resultados oficiales');
+      const hoursNote = p.contact_hours || (isPt ? 'Atendimento por WhatsApp e redes sociais' : 'Atención por WhatsApp y redes sociales');
+
+      const socialButtons = [
+        igUrl ? `<a class="sf-social-btn" href="${esc(igUrl)}" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>` : '',
+        ttUrl ? `<a class="sf-social-btn" href="${esc(ttUrl)}" target="_blank" rel="noopener" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>` : '',
+        fbUrl ? `<a class="sf-social-btn" href="${esc(fbUrl)}" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>` : '',
+        ytUrl ? `<a class="sf-social-btn" href="${esc(ytUrl)}" target="_blank" rel="noopener" aria-label="YouTube"><i class="bi bi-youtube"></i></a>` : '',
+        waUrl ? `<a class="sf-social-btn" href="${esc(waUrl)}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>` : ''
+      ].filter(Boolean).join('');
+
       $footer.innerHTML = `
         <footer class="site-footer mt-auto">
-          <div class="container py-4">
-            <div class="row g-3 align-items-center">
-              <div class="col-md-6"><strong>${esc(opts.org.name)}</strong><div class="small text-secondary">© ${year}</div></div>
-              <div class="col-md-6 text-md-end">
-                <a class="footer-link" href="${esc(opts.homePath)}" data-link>${t('navHome')}</a>
-                <a class="footer-link" href="${esc(opts.consultPath)}" data-link>${t('navLookup')}</a>
-                <a class="footer-link" href="${esc(opts.historyPath)}" data-link>${t('navWinners')}</a>
+          <div class="container py-5">
+            <div class="row g-4 pb-4">
+              <div class="col-md-6">
+                <div class="sf-footer-heading"><i class="bi bi-headset"></i>${isPt ? 'Contato' : 'Contacto'}</div>
+                <div class="sf-footer-contact-list">
+                  ${waUrl ? `<a class="sf-footer-contact-item" href="${esc(waUrl)}" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i><span>${esc(org.phone)}</span></a>` : ''}
+                  ${p.contact_email ? `<a class="sf-footer-contact-item" href="mailto:${esc(p.contact_email)}"><i class="bi bi-envelope"></i><span>${esc(p.contact_email)}</span></a>` : ''}
+                  <div class="small text-secondary mt-1">${esc(hoursNote)}</div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="sf-footer-heading"><i class="bi bi-broadcast"></i>${isPt ? 'Siga-nos' : 'Síguenos'}</div>
+                <div class="small text-secondary">${esc(tagline)}</div>
+                ${socialButtons ? `<div class="sf-social-row">${socialButtons}</div>` : ''}
               </div>
             </div>
+
+            <div class="sf-footer-divider pt-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+              <div class="d-flex align-items-center gap-3">
+                ${org.brand?.logo_url ? `<img src="${esc(org.brand.logo_url)}" alt="${esc(org.name)}" class="footer-brand-logo" />` : ''}
+                <div class="small text-secondary">
+                  <strong style="color:var(--brand-footer-contrast,#fff)">${esc(org.name)}</strong> © ${year}. ${isPt ? 'Todos os direitos reservados.' : 'Todos los derechos reservados.'}
+                </div>
+              </div>
+              <div class="d-flex flex-wrap gap-3">
+                <a class="footer-link ms-0" href="${esc(base)}/terminos" data-link>${isPt ? 'Termos e Condições' : 'Términos y Condiciones'}</a>
+                <a class="footer-link ms-0" href="${esc(base)}/privacidad" data-link>${isPt ? 'Política de Privacidade' : 'Política de Privacidad'}</a>
+                <a class="footer-link ms-0" href="${esc(base)}/cookies" data-link>${isPt ? 'Política de Cookies' : 'Política de Cookies'}</a>
+              </div>
+            </div>
+
+            ${showMeta ? `
+              <div class="sf-footer-divider mt-4 pt-3 sf-meta-disclaimer">
+                ${isPt
+                  ? `Esta promoção <strong>não é patrocinada, avalizada nem administrada pela Meta Platforms, Inc.</strong> nem está associada ao Instagram, Facebook ou WhatsApp. Apenas para maiores de ${minAge} anos.`
+                  : `Esta promoción <strong>no está patrocinada, avalada ni administrada por Meta Platforms, Inc.</strong> ni está asociada a Instagram, Facebook o WhatsApp. Solo para mayores de ${minAge} años.`}
+              </div>` : ''}
           </div>
         </footer>`;
       return;
@@ -271,6 +329,9 @@
       else if (path === '/checkout') await Pub.renderCheckout(UI, { domain, customDomainMode: true });
       else if (path === '/consultar') await Pub.renderLookup(UI, { domain, customDomainMode: true });
       else if (path === '/historial') await Pub.renderHistory(UI, { domain, customDomainMode: true });
+      else if (path === '/terminos') await Pub.renderLegal(UI, { domain, docType: 'terminos', customDomainMode: true });
+      else if (path === '/privacidad') await Pub.renderLegal(UI, { domain, docType: 'privacidad', customDomainMode: true });
+      else if (path === '/cookies') await Pub.renderLegal(UI, { domain, docType: 'cookies', customDomainMode: true });
       else if (/^\/pedido\/([^/]+)$/.test(path)) await Pub.renderOrder(UI, { domain, orderCode: decodeURIComponent(path.match(/^\/pedido\/([^/]+)$/)[1]), customDomainMode: true });
       else Pub.renderPlatformHome(UI);
     } else {
@@ -282,6 +343,9 @@
         else if (rest === 'checkout') await Pub.renderCheckout(UI, { orgSlug, customDomainMode: false });
         else if (rest === 'consultar') await Pub.renderLookup(UI, { orgSlug, customDomainMode: false });
         else if (rest === 'historial') await Pub.renderHistory(UI, { orgSlug, customDomainMode: false });
+        else if (rest === 'terminos') await Pub.renderLegal(UI, { orgSlug, docType: 'terminos', customDomainMode: false });
+        else if (rest === 'privacidad') await Pub.renderLegal(UI, { orgSlug, docType: 'privacidad', customDomainMode: false });
+        else if (rest === 'cookies') await Pub.renderLegal(UI, { orgSlug, docType: 'cookies', customDomainMode: false });
         else if (/^pedido\/([^/]+)$/.test(rest)) await Pub.renderOrder(UI, { orgSlug, orderCode: decodeURIComponent(rest.match(/^pedido\/([^/]+)$/)[1]), customDomainMode: false });
         else Pub.renderPlatformHome(UI);
       } else {
