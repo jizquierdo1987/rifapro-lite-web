@@ -47,6 +47,26 @@ window.RifaPublicViews = (function () {
     return { base, home };
   }
 
+  function bindTicketDownloadButtons(container, orders, org) {
+    const fmt = (v, c) => I18n.formatMoney(v, c || org.currency, org.country_code);
+    container.querySelectorAll('.btn-dl-ticket').forEach((btn) => {
+      btn.onclick = () => {
+        const o = orders[Number(btn.dataset.ordIdx)];
+        if (!o || !window.RifaTicketCard) return;
+        window.RifaTicketCard.download({
+          orgName: org.name,
+          raffleTitle: o.raffle_title,
+          orderCode: o.order_code,
+          totalLabel: fmt(o.subtotal, o.currency),
+          paidAt: o.paid_at,
+          tickets: o.tickets || [],
+          primaryColor: org.brand?.primary || '#28d17c',
+          lang: I18n.getLang(org)
+        });
+      };
+    });
+  }
+
   /* ==================== 1. LANDING DE PLATAFORMA ==================== */
 
   function renderPlatformHome(UI) {
@@ -57,9 +77,9 @@ window.RifaPublicViews = (function () {
     const features = [
       ['bi-ticket-perforated', 'Boletos en JSON atómico', 'Reservas seguras, selección manual o aleatoria sin colisiones y costo de servidor $0.'],
       ['bi-palette2', 'White-label real', 'Logo, paleta completa con contraste automático y tienda independiente por organizador.'],
-      ['bi-globe-americas', 'Multipaís y multimoneda', 'Listo para Ecuador, Colombia, Perú, México, Brasil (PT-BR + PIX), Chile y EE. UU.'],
+      ['bi-globe-americas', 'Multipaís y multimoneda', 'Listo para Ecuador, República Dominicana, Colombia, Perú, México, Brasil (PT-BR + PIX), Chile y EE. UU.'],
       ['bi-people', 'Equipos y roles', 'Owner, administrador, operador y solo lectura aislados por organización.'],
-      ['bi-shield-lock', 'Consulta protegida', 'El comprador consulta únicamente boletos pagados con correo y últimos 4 dígitos.'],
+      ['bi-shield-lock', 'Seguridad MFA + Step-Up', 'Autenticador TOTP obligatorio, consulta protegida y comprobantes privados.'],
       ['bi-stars', 'Premios instantáneos SHA-256', 'Números sellados criptográficamente antes de abrir ventas y revelados al confirmar pago.']
     ];
 
@@ -86,7 +106,7 @@ window.RifaPublicViews = (function () {
                 <div class="platform-hero-card">
                   <div class="platform-window-bar"><span></span><span></span><span></span><small>Abrir tienda pública</small></div>
                   <div class="platform-metric-grid mb-3">
-                    <div><small>Países listos</small><strong>7+</strong></div>
+                    <div><small>Países listos</small><strong>8+</strong></div>
                     <div><small>Aislamiento</small><strong>100%</strong></div>
                   </div>
                   <form id="go-org-form" class="p-2">
@@ -131,7 +151,7 @@ window.RifaPublicViews = (function () {
     };
   }
 
-  /* ==================== 2. LOGIN ==================== */
+  /* ==================== 2. LOGIN (CON MFA TOTP) ==================== */
 
   function renderLogin(UI) {
     UI.applyPlatformShell();
@@ -190,15 +210,22 @@ window.RifaPublicViews = (function () {
     };
   }
 
-  /* ==================== 3. STOREFRONT WHITE-LABEL ==================== */
+  /* ==================== 3. STOREFRONT WHITE-LABEL V3 ==================== */
 
   async function renderStorefront(UI, ctx) {
     UI.showSpinner();
     try {
-      const data = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
-      const { organization: org, raffle, recentWinners = [] } = data;
+      const qs = new URLSearchParams(window.location.search);
+      const reqRaffleUid = qs.get('raffle') || '';
+      const data = await RifaApi.call('public.bootstrap', {
+        orgSlug: ctx.orgSlug,
+        domain: ctx.domain,
+        raffleUid: reqRaffleUid || undefined
+      }, { skipAuth: true });
+
+      const { organization: org, raffle, recentWinners = [], catalogRaffles = [] } = data;
       RifaApi.registerOrgShard(org.slug, org.api_shard_url);
-      const { base } = publicNav(UI, org, ctx.customDomainMode);
+      const { base, home } = publicNav(UI, org, ctx.customDomainMode);
       renderWaFloat(org, raffle);
 
       const t = (k) => I18n.t(org, k);
@@ -227,24 +254,32 @@ window.RifaPublicViews = (function () {
       const progress = target > 0 ? Math.min(100, Math.max(0, (sold / target) * 100)) : 0;
       const progressLabel = progress.toLocaleString(country.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const remaining = Math.max(0, Number(raffle.remainingTargetCapacity || 0));
-      const salesOpen = raffle.status === 'active' && remaining > 0;
+      const minTickets = Math.max(1, Number(raffle.min_tickets || 1));
+      const salesOpen = raffle.status === 'active' && remaining >= minTickets;
       const packages = raffle.packages || [];
       const prizes = raffle.prizes || [];
       const gallery = raffle.gallery || [];
+      const topBuyers = raffle.topBuyers || [];
       const mainPrize = prizes[0] || { name: raffle.title, description: raffle.description, image_url: '' };
       const heroImg = mainPrize.image_url || gallery[0]?.image_url || '';
-      const maxCustom = Math.max(1, Math.min(100, remaining));
+      const maxCustom = Math.max(minTickets, Math.min(100, remaining));
       const tutorial = org.tutorial?.enabled ? I18n.getEmbeddableVideo(org.tutorial.url) : null;
+      const raffleParam = `&raffle=${encodeURIComponent(raffle.raffle_uid)}`;
+
+      const drawMs = raffle.draw_at ? new Date(raffle.draw_at).getTime() : NaN;
+      const hasCountdown = salesOpen && !isNaN(drawMs) && drawMs > Date.now();
 
       const btnPkgLabel = raffle.assignment_mode === 'selectable_unique'
         ? t('btnChoose') : (raffle.assignment_mode === 'mixed_unique' ? t('btnMix') : t('btnBuy'));
+
+      if (salesOpen) document.body.classList.add('has-mobile-cta');
 
       UI.$app.innerHTML = `
         <main class="storefront-shell theme-custom">
           ${!salesOpen ? `
             <section class="container pt-4">
               <div class="storefront-notice">
-                <div><i class="bi bi-lock-fill me-2"></i><strong>${UI.esc(raffle.status.toUpperCase())}.</strong> Las compras nuevas están deshabilitadas.</div>
+                <div><i class="bi bi-lock-fill me-2"></i><strong>${raffle.status === 'closed' || remaining < minTickets ? t('soldOutLabel') : UI.esc(raffle.status.toUpperCase())}.</strong> Las compras nuevas están deshabilitadas.</div>
                 <a class="btn btn-sm btn-brand-outline rounded-pill" href="${base}/historial" data-link>${t('fullHistory')}</a>
               </div>
             </section>` : ''}
@@ -253,22 +288,40 @@ window.RifaPublicViews = (function () {
             <div class="container py-5 py-lg-6">
               <div class="row align-items-center g-5">
                 <div class="col-lg-6">
-                  <div class="storefront-kicker">${UI.esc(org.event_label || 'Actividad')} #${raffle.event_number} · ${UI.esc(raffle.title)}</div>
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="storefront-kicker">${UI.esc(org.event_label || 'Actividad')} #${raffle.event_number} · ${UI.esc(raffle.title)}</div>
+                    ${raffle.badge_label ? `<span class="storefront-chip">${UI.esc(raffle.badge_label)}</span>` : ''}
+                  </div>
                   <h1 class="storefront-title mt-3">${UI.esc(raffle.subtitle || mainPrize.name)}</h1>
                   <p class="storefront-lead mt-3">${UI.esc(raffle.description || mainPrize.description || t('choosePkgSub'))}</p>
+
+                  ${hasCountdown ? `
+                    <div class="mt-3">
+                      <div class="small fw-bold storefront-kicker"><i class="bi bi-clock-history me-1"></i>${t('drawInLabel')}</div>
+                      <div class="draw-countdown-box" id="sfDrawCountdown">
+                        <div><strong id="cdD">00</strong><span>${t('days')}</span></div>
+                        <div><strong id="cdH">00</strong><span>${t('hours')}</span></div>
+                        <div><strong id="cdM">00</strong><span>${t('mins')}</span></div>
+                        <div><strong id="cdS">00</strong><span>${t('secs')}</span></div>
+                      </div>
+                    </div>` : ''}
+
                   <div class="d-flex flex-wrap gap-2 mt-4">
-                    ${salesOpen ? `<a class="btn btn-brand-primary btn-lg rounded-pill px-4" href="#paquetes"><i class="bi bi-ticket-perforated me-1"></i>${t('buyTickets')}</a>` : ''}
+                    ${salesOpen ? `<a class="btn btn-brand-primary btn-lg rounded-pill px-4" href="#paquetes"><i class="bi bi-ticket-perforated me-1"></i>${t('buyTickets')} · ${fmt(raffle.ticket_price)}</a>` : ''}
                     <a class="btn btn-brand-outline btn-lg rounded-pill px-4" href="${base}/consultar" data-link><i class="bi bi-search me-1"></i>${t('lookupBtn')}</a>
                     ${tutorial?.url ? (tutorial.embeddable
                       ? `<button id="btn-open-tutorial" class="btn btn-outline-warning btn-lg rounded-pill px-4" type="button"><i class="bi bi-play-circle me-1"></i>${UI.esc(org.tutorial.title)}</button>`
                       : `<a class="btn btn-outline-warning btn-lg rounded-pill px-4" href="${UI.esc(tutorial.url)}" target="_blank" rel="noopener"><i class="bi bi-play-circle me-1"></i>${UI.esc(org.tutorial.title)}</a>`) : ''}
                   </div>
+
                   <div class="storefront-trust-row mt-4">
+                    ${minTickets > 1 ? `<span><i class="bi bi-bag-check"></i> ${t('minBuyLabel')}: ${minTickets}</span>` : ''}
                     <span><i class="bi bi-shield-check"></i> ${t('trustVerified')}</span>
                     <span><i class="bi bi-ticket-perforated"></i> ${t('trustUnique')}</span>
                     <span><i class="bi bi-clock-history"></i> ${t('trustHistory')}</span>
                   </div>
                 </div>
+
                 <div class="col-lg-6">
                   <div class="storefront-prize-card">
                     ${heroImg
@@ -299,17 +352,58 @@ window.RifaPublicViews = (function () {
             </div>
           </section>
 
+          ${catalogRaffles.length > 1 ? `
+            <section class="storefront-section storefront-section-alt">
+              <div class="container py-5">
+                <div class="text-center storefront-section-heading mx-auto mb-4">
+                  <div class="storefront-kicker">${t('otherRafflesKicker')}</div>
+                  <h2 class="display-6 fw-bold mt-2">${t('otherRafflesTitle')}</h2>
+                </div>
+                <div class="row g-3 justify-content-center">
+                  ${catalogRaffles.map((cr) => {
+                    const isCurrent = cr.raffle_uid === raffle.raffle_uid;
+                    const isSoldOut = cr.status !== 'active' || cr.progress_pct >= 100;
+                    return `
+                      <div class="col-sm-6 col-lg-4">
+                        <article class="catalog-raffle-card h-100 d-flex flex-column ${isCurrent ? 'border-2' : ''}" style="${isCurrent ? 'border-color:var(--brand-primary)' : ''}">
+                          ${cr.cover_image_url
+                            ? `<img src="${UI.esc(cr.cover_image_url)}" alt="${UI.esc(cr.title)}" class="catalog-raffle-img" loading="lazy" />`
+                            : `<div class="catalog-raffle-img d-grid place-items-center text-secondary"><i class="bi bi-gift fs-1 m-auto"></i></div>`}
+                          ${isSoldOut ? `<span class="catalog-soldout-stamp">${t('soldOutLabel')}</span>` : (cr.badge_label ? `<span class="catalog-soldout-stamp" style="background:var(--brand-primary);color:var(--brand-primary-contrast)">${UI.esc(cr.badge_label)}</span>` : '')}
+                          <div class="p-3 d-flex flex-column flex-grow-1">
+                            <div class="small storefront-kicker">${UI.esc(org.event_label || 'Actividad')} #${cr.event_number}</div>
+                            <h3 class="h5 mt-1 mb-1">${UI.esc(cr.title)}</h3>
+                            ${cr.min_tickets > 1 ? `<div class="small storefront-muted mb-2">${t('minBuyLabel')}: ${cr.min_tickets}</div>` : ''}
+                            <div class="mt-auto pt-2">
+                              <div class="d-flex justify-content-between small mb-1"><span>Progreso</span><strong>${cr.progress_pct}%</strong></div>
+                              <div class="storefront-progress" style="height:10px"><span style="width:${cr.progress_pct}%"></span></div>
+                              <div class="d-flex justify-content-between align-items-center mt-3">
+                                <strong class="fs-5">${fmt(cr.ticket_price)}</strong>
+                                ${isCurrent
+                                  ? `<a class="btn btn-sm btn-brand-primary rounded-pill px-3" href="#paquetes">${isSoldOut ? 'Viendo' : t('btnBuy')}</a>`
+                                  : `<a class="btn btn-sm btn-brand-outline rounded-pill px-3" href="${home}?raffle=${encodeURIComponent(cr.raffle_uid)}" data-link>${isSoldOut ? 'Ver' : t('btnBuy')}</a>`}
+                              </div>
+                            </div>
+                          </div>
+                        </article>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>
+            </section>` : ''}
+
           <section id="paquetes" class="storefront-section">
             <div class="container py-5">
               <div class="text-center storefront-section-heading mx-auto">
                 <div class="storefront-kicker">${t('quickBuy')}</div>
                 <h2 class="display-6 fw-bold mt-2">${t('choosePkg')}</h2>
-                <p class="storefront-muted">${t('choosePkgSub')}</p>
+                <p class="storefront-muted">${t('choosePkgSub')}${minTickets > 1 ? ` · <strong>${t('minBuyLabel')}: ${minTickets}</strong>` : ''}</p>
               </div>
               <div class="row g-3 justify-content-center mt-3">
                 ${packages.map((pkg) => {
                   const qty = Number(pkg.quantity);
-                  const canBuy = salesOpen && qty <= remaining;
+                  const meetsMin = qty >= minTickets;
+                  const canBuy = salesOpen && qty <= remaining && meetsMin;
                   return `
                     <div class="col-sm-6 col-lg-3">
                       <article class="storefront-package-card h-100 ${pkg.badge ? 'featured' : ''}">
@@ -319,8 +413,8 @@ window.RifaPublicViews = (function () {
                         <div class="storefront-package-price mt-3">${fmt(pkg.price)}</div>
                         <div class="storefront-muted small">${fmt(Number(pkg.price) / qty)} ${t('perNumber')}</div>
                         ${canBuy
-                          ? `<a class="btn btn-brand-primary rounded-pill w-100 mt-4" href="${checkoutBase}?packageId=${encodeURIComponent(pkg.package_id)}&quantity=${qty}" data-link>${btnPkgLabel}</a>`
-                          : `<button class="btn btn-outline-secondary rounded-pill w-100 mt-4" disabled>${salesOpen ? `Max ${remaining}` : 'Cerrado'}</button>`}
+                          ? `<a class="btn btn-brand-primary rounded-pill w-100 mt-4" href="${checkoutBase}?packageId=${encodeURIComponent(pkg.package_id)}&quantity=${qty}${raffleParam}" data-link>${btnPkgLabel}</a>`
+                          : `<button class="btn btn-outline-secondary rounded-pill w-100 mt-4" disabled>${!meetsMin ? `Mín. ${minTickets}` : (salesOpen ? `Max ${remaining}` : t('soldOutLabel'))}</button>`}
                       </article>
                     </div>`;
                 }).join('')}
@@ -331,12 +425,13 @@ window.RifaPublicViews = (function () {
                   <div class="row g-3 align-items-center">
                     <div class="col-md-5">
                       <div class="fw-bold">${t('customQty')}</div>
-                      <div class="storefront-muted small" id="sf-custom-total">${fmt(raffle.ticket_price)}</div>
+                      <div class="storefront-muted small" id="sf-custom-total">${fmt(minTickets * Number(raffle.ticket_price))}</div>
+                      ${minTickets > 1 ? `<div class="small storefront-muted">${t('minBuyLabel')}: ${minTickets}</div>` : ''}
                     </div>
                     <div class="col-md-4">
                       <div class="quantity-control">
                         <button type="button" class="btn-qty" id="sf-qty-minus">−</button>
-                        <input id="sf-custom-qty" type="number" min="1" max="${maxCustom}" value="1" />
+                        <input id="sf-custom-qty" type="number" min="${minTickets}" max="${maxCustom}" value="${minTickets}" />
                         <button type="button" class="btn-qty" id="sf-qty-plus">+</button>
                       </div>
                     </div>
@@ -348,8 +443,32 @@ window.RifaPublicViews = (function () {
             </div>
           </section>
 
+          ${raffle.show_top_buyers && topBuyers.length ? `
+            <section class="storefront-section storefront-section-alt" id="top-compradores">
+              <div class="container py-5">
+                <div class="text-center storefront-section-heading mx-auto mb-4">
+                  <div class="storefront-kicker"><i class="bi bi-trophy-fill me-1"></i>${t('topBuyersKicker')}</div>
+                  <h2 class="display-6 fw-bold mt-2">${t('topBuyersTitle')}</h2>
+                  <p class="storefront-muted">${t('topBuyersSub')}</p>
+                </div>
+                <div class="vstack gap-2 mx-auto" style="max-width:640px">
+                  ${topBuyers.map((tb, idx) => `
+                    <div class="top-buyer-row">
+                      <div class="d-flex align-items-center gap-3">
+                        <div class="top-buyer-rank">${idx === 0 ? '👑' : (idx + 1)}</div>
+                        <div>
+                          <strong>${UI.esc(tb.display_name)}</strong>
+                          ${tb.city ? `<div class="small storefront-muted">${UI.esc(tb.city)}</div>` : ''}
+                        </div>
+                      </div>
+                      <span class="storefront-chip">${tb.tickets_count} ${tb.tickets_count === 1 ? t('ticketSing') : t('ticketPlur')}</span>
+                    </div>`).join('')}
+                </div>
+              </div>
+            </section>` : ''}
+
           ${(prizes.length || gallery.length) ? `
-            <section class="storefront-section storefront-section-alt">
+            <section class="storefront-section ${raffle.show_top_buyers && topBuyers.length ? '' : 'storefront-section-alt'}">
               <div class="container py-5">
                 <div class="text-center storefront-section-heading mx-auto">
                   <div class="storefront-kicker">${t('prizesKicker')}</div>
@@ -427,7 +546,7 @@ window.RifaPublicViews = (function () {
                 ${[
                   ['1', t('step1Title'), t('step1Copy'), 'bi-ticket-perforated'],
                   ['2', t('step2Title'), t('step2Copy'), 'bi-wallet2'],
-                  ['3', t('step3Title'), t('step3Copy'), 'bi-search']
+                  ['3', t('step3Title'), t('step3Copy'), 'bi-patch-check']
                 ].map((s) => `
                   <div class="col-md-4">
                     <article class="storefront-step-card h-100">
@@ -486,7 +605,34 @@ window.RifaPublicViews = (function () {
                 </div>` : `<div class="storefront-empty text-center p-4"><p class="storefront-muted mb-0">${t('noWinnersYet')}</p></div>`}
             </div>
           </section>
+
+          ${salesOpen ? `
+            <div class="mobile-sticky-cta d-lg-none">
+              <div>
+                <div class="small opacity-75">${minTickets > 1 ? `${t('minBuyLabel')}: ${minTickets}` : UI.esc(raffle.title).slice(0, 22)}</div>
+                <strong>${fmt(raffle.ticket_price)} / ${t('ticketSing').toLowerCase()}</strong>
+              </div>
+              <a class="btn btn-brand-primary rounded-pill px-4" href="#paquetes"><i class="bi bi-ticket-perforated me-1"></i>${t('buyTickets')}</a>
+            </div>` : ''}
         </main>`;
+
+      if (hasCountdown) {
+        const tick = () => {
+          const diff = Math.max(0, Math.floor((drawMs - Date.now()) / 1000));
+          const d = Math.floor(diff / 86400);
+          const h = Math.floor((diff % 86400) / 3600);
+          const m = Math.floor((diff % 3600) / 60);
+          const s = diff % 60;
+          const elD = document.getElementById('cdD');
+          if (!elD) return;
+          elD.textContent = String(d).padStart(2, '0');
+          document.getElementById('cdH').textContent = String(h).padStart(2, '0');
+          document.getElementById('cdM').textContent = String(m).padStart(2, '0');
+          document.getElementById('cdS').textContent = String(s).padStart(2, '0');
+        };
+        tick();
+        UI.setTimer(tick, 1000);
+      }
 
       if (tutorial?.embeddable) {
         const btnTut = document.getElementById('btn-open-tutorial');
@@ -499,7 +645,7 @@ window.RifaPublicViews = (function () {
         const $qty = document.getElementById('sf-custom-qty');
         const $tot = document.getElementById('sf-custom-total');
         const syncCustom = (val) => {
-          const n = Math.max(1, Math.min(maxCustom, Number(val || 1)));
+          const n = Math.max(minTickets, Math.min(maxCustom, Number(val || minTickets)));
           $qty.value = n;
           $tot.textContent = fmt(n * Number(raffle.ticket_price));
         };
@@ -507,7 +653,7 @@ window.RifaPublicViews = (function () {
         document.getElementById('sf-qty-plus').onclick = () => syncCustom(Number($qty.value) + 1);
         $qty.oninput = () => syncCustom($qty.value);
         document.getElementById('sf-custom-go').onclick = () => {
-          UI.navigate(`${checkoutBase}?quantity=${encodeURIComponent($qty.value)}`);
+          UI.navigate(`${checkoutBase}?quantity=${encodeURIComponent($qty.value)}${raffleParam}`);
         };
       }
 
@@ -521,11 +667,15 @@ window.RifaPublicViews = (function () {
             orgSlug: org.slug, email: fd.get('email'), documentLast4: fd.get('documentLast4')
           }, { skipAuth: true });
           if (!res.orders.length) { $out.innerHTML = '<div class="alert alert-secondary mb-0">Sin boletos confirmados con esos datos.</div>'; return; }
-          $out.innerHTML = res.orders.map((o) => `
+          $out.innerHTML = res.orders.map((o, i) => `
             <div class="p-3 rounded-3 border mt-2">
-              <strong>${UI.esc(o.raffle_title)}</strong> · <span class="small storefront-muted">${UI.esc(o.order_code)}</span>
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div><strong>${UI.esc(o.raffle_title)}</strong> · <span class="small storefront-muted">${UI.esc(o.order_code)}</span></div>
+                <button class="btn btn-sm btn-brand-outline rounded-pill btn-dl-ticket" data-ord-idx="${i}" type="button"><i class="bi bi-download me-1"></i>${t('downloadTicket')}</button>
+              </div>
               <div class="d-flex flex-wrap gap-2 mt-2">${o.tickets.map((tk) => `<span class="ticket-number-chip">${UI.esc(tk)}</span>`).join('')}</div>
             </div>`).join('');
+          bindTicketDownloadButtons($out, res.orders, org);
         } catch (err) {
           $out.innerHTML = `<div class="alert alert-danger mb-0">${UI.esc(err.message)}</div>`;
         }
@@ -537,18 +687,26 @@ window.RifaPublicViews = (function () {
     }
   }
 
-  /* ==================== 4. CHECKOUT WHITE-LABEL ==================== */
+  /* ==================== 4. CHECKOUT WHITE-LABEL (1 PASO CON DATOS BANCARIOS + COPIAR + COMPROBANTE) ==================== */
 
   async function renderCheckout(UI, ctx) {
     UI.showSpinner();
     try {
-      const data = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
+      const qs = new URLSearchParams(window.location.search);
+      const reqRaffleUid = qs.get('raffle') || '';
+      const data = await RifaApi.call('public.bootstrap', {
+        orgSlug: ctx.orgSlug,
+        domain: ctx.domain,
+        raffleUid: reqRaffleUid || undefined
+      }, { skipAuth: true });
+
       const { organization: org, raffle, paymentMethods } = data;
       RifaApi.registerOrgShard(org.slug, org.api_shard_url);
       const { base, home } = publicNav(UI, org, ctx.customDomainMode);
       renderWaFloat(org, raffle);
 
-      if (!raffle || raffle.status !== 'active' || raffle.remainingTargetCapacity < 1) {
+      const minTickets = Math.max(1, Number(raffle?.min_tickets || 1));
+      if (!raffle || raffle.status !== 'active' || raffle.remainingTargetCapacity < minTickets) {
         UI.toast('Esta actividad no acepta nuevas compras.', true);
         return UI.navigate(home);
       }
@@ -556,10 +714,11 @@ window.RifaPublicViews = (function () {
       const t = (k) => I18n.t(org, k);
       const fmt = (v) => I18n.formatMoney(v, org.currency, org.country_code);
       const country = I18n.getCountry(org.country_code);
-      const qs = new URLSearchParams(window.location.search);
       const reqPkgId = qs.get('packageId') || '';
-      const pkgObj = (raffle.packages || []).find((p) => p.package_id === reqPkgId) || null;
-      const quantity = pkgObj ? Number(pkgObj.quantity) : Math.max(1, Math.min(100, Number(qs.get('quantity') || 1)));
+      const pkgObj = (raffle.packages || []).find((p) => p.package_id === reqPkgId && Number(p.quantity) >= minTickets) || null;
+      const quantity = pkgObj
+        ? Number(pkgObj.quantity)
+        : Math.max(minTickets, Math.min(100, Number(qs.get('quantity') || minTickets)));
       const subtotal = pkgObj ? Number(pkgObj.price) : quantity * Number(raffle.ticket_price);
       const pkgLabel = pkgObj ? pkgObj.name : `${quantity} ${quantity === 1 ? t('ticketSing') : t('ticketPlur')}`;
 
@@ -576,11 +735,26 @@ window.RifaPublicViews = (function () {
         gridLimit: 100
       };
 
+      const renderSelectedBankHtml = (pm) => {
+        if (!pm) return '';
+        return `
+          <div class="bank-details mt-3">
+            ${pm.bank_name ? `<div><span>Banco / Entidad</span><strong>${UI.esc(pm.bank_name)}</strong></div>` : ''}
+            ${pm.account_type ? `<div><span>Tipo</span><strong>${UI.esc(pm.account_type)}</strong></div>` : ''}
+            ${pm.account_number ? `<div><span>Cuenta / Llave</span><strong>${UI.esc(pm.account_number)} <button type="button" class="btn btn-sm btn-outline-success ms-1 py-0 px-2" id="btnCopyCheckoutAcc"><i class="bi bi-copy me-1"></i>Copiar</button></strong></div>` : ''}
+            ${pm.holder_name ? `<div><span>Titular</span><strong>${UI.esc(pm.holder_name)}</strong></div>` : ''}
+            ${pm.holder_id ? `<div><span>ID / RUC / CPF</span><strong>${UI.esc(pm.holder_id)}</strong></div>` : ''}
+            ${pm.account_email ? `<div><span>Correo</span><strong>${UI.esc(pm.account_email)}</strong></div>` : ''}
+          </div>
+          ${pm.payment_url ? `<a class="btn btn-outline-success btn-sm rounded-pill mt-3" href="${UI.esc(pm.payment_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir enlace de pago</a>` : ''}
+          ${pm.qr_url ? `<div class="text-center mt-3"><img src="${UI.esc(pm.qr_url)}" alt="QR de pago" class="img-fluid rounded-4" style="max-width:190px" /></div>` : ''}`;
+      };
+
       UI.$app.innerHTML = `
         <main class="checkout-page py-5">
           <div class="container">
             <div class="mb-4">
-              <a href="${home}#paquetes" data-link class="back-link"><i class="bi bi-arrow-left"></i> ${t('backToPackages')}</a>
+              <a href="${home}?raffle=${encodeURIComponent(raffle.raffle_uid)}#paquetes" data-link class="back-link"><i class="bi bi-arrow-left"></i> ${t('backToPackages')}</a>
               <h1 class="display-6 fw-bold mt-3">${t('checkoutTitle')}</h1>
               <p class="text-secondary mb-0">${t('checkoutSub')}</p>
             </div>
@@ -639,7 +813,7 @@ window.RifaPublicViews = (function () {
                       <div class="col-md-6"><label class="form-label">${t('emailLabel')} *</label><input class="form-control form-control-lg" name="email" type="email" required /></div>
                       <div class="col-md-6"><label class="form-label">${UI.esc(country.regionLabel)} *</label><input class="form-control form-control-lg" name="province" required /></div>
                       <div class="col-md-6"><label class="form-label">${UI.esc(country.cityLabel)} *</label><input class="form-control form-control-lg" name="city" required /></div>
-                      <div class="col-12"><label class="form-label">${t('address')} *</label><input class="form-control form-control-lg" name="address" required minlength="4" /></div>
+                      <div class="col-12"><label class="form-label">${t('address')}</label><input class="form-control form-control-lg" name="address" /></div>
                     </div>
                   </section>
 
@@ -661,6 +835,23 @@ window.RifaPublicViews = (function () {
                           </span>
                           <i class="bi bi-check-circle-fill"></i>
                         </label>`).join('')}
+                    </div>
+
+                    <div id="instantBankBox">${renderSelectedBankHtml(paymentMethods[0])}</div>
+
+                    <div class="border-top border-secondary-subtle mt-4 pt-4">
+                      <h3 class="h6 fw-bold mb-1"><i class="bi bi-cloud-arrow-up me-1"></i>${t('instantProofTitle')}</h3>
+                      <p class="small text-secondary mb-3">${t('instantProofHint')}</p>
+                      <div class="row g-3">
+                        <div class="col-md-6">
+                          <label class="form-label small">${t('uploadRef')}</label>
+                          <input class="form-control" name="proofReference" placeholder="Ej. 482910 (opcional)" />
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label small">${t('uploadFile')}</label>
+                          <input class="form-control" id="instantProofFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                        </div>
+                      </div>
                     </div>
                   </section>
                 </div>
@@ -694,7 +885,14 @@ window.RifaPublicViews = (function () {
           </div>
         </main>`;
 
-      // Métodos de pago interactivos
+      const bindCopyBankBtn = (pm) => {
+        const btn = document.getElementById('btnCopyCheckoutAcc');
+        if (btn && pm?.account_number) {
+          btn.onclick = () => UI.copyText(pm.account_number, t('copied'));
+        }
+      };
+      bindCopyBankBtn(paymentMethods[0]);
+
       document.querySelectorAll('#pmOptions .payment-option').forEach((label) => {
         label.onclick = () => {
           document.querySelectorAll('#pmOptions .payment-option').forEach((l) => l.classList.remove('selected'));
@@ -704,11 +902,12 @@ window.RifaPublicViews = (function () {
           if (pm) {
             document.getElementById('pmPrevName').textContent = pm.name;
             document.getElementById('pmPrevDetail').textContent = pm.bank_name || pm.description || '';
+            document.getElementById('instantBankBox').innerHTML = renderSelectedBankHtml(pm);
+            bindCopyBankBtn(pm);
           }
         };
       });
 
-      // Selector de boletos
       if (allowManual) {
         const $grid = document.getElementById('tkGrid');
         const $pills = document.getElementById('tkPills');
@@ -825,6 +1024,18 @@ window.RifaPublicViews = (function () {
         btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${t('processing')}`;
         try {
           const fd = new FormData(e.target);
+          let proofObj = null;
+          const proofFile = document.getElementById('instantProofFile').files[0];
+          if (proofFile) {
+            const enc = await RifaApi.fileToOptimizedBase64(proofFile);
+            const rawRef = String(fd.get('proofReference') || '').trim();
+            proofObj = {
+              reference: rawRef.length >= 3 ? rawRef : ('CAPT-' + Date.now().toString().slice(-6)),
+              fileBase64: enc.fileBase64,
+              mimeType: enc.mimeType
+            };
+          }
+
           const created = await RifaApi.call('public.order.create', {
             orgSlug: org.slug,
             raffleUid: raffle.raffle_uid,
@@ -833,14 +1044,17 @@ window.RifaPublicViews = (function () {
             selectedTicketNumbers: useManual ? state.selectedNumbers : [],
             ticketHoldToken: useManual ? (state.holdToken || null) : null,
             paymentMethodId: fd.get('paymentMethodId'),
+            proof: proofObj,
             customer: {
               firstName: fd.get('firstName'), lastName: fd.get('lastName'),
               idNumber: fd.get('idNumber'), phone: fd.get('phone'),
               email: fd.get('email'), province: fd.get('province'),
-              city: fd.get('city'), address: fd.get('address')
+              city: fd.get('city'), address: fd.get('address') || ''
             }
           }, { skipAuth: true });
+
           sessionStorage.removeItem(`hold_${raffle.raffle_uid}`);
+          if (created.proofUploaded) UI.toast('¡Pedido y comprobante recibidos correctamente!');
           UI.navigate(`${base}/pedido/${encodeURIComponent(created.orderCode)}`);
         } catch (err) {
           alertBox.textContent = err.message;
@@ -855,7 +1069,7 @@ window.RifaPublicViews = (function () {
     }
   }
 
-  /* ==================== 5. PEDIDO + COMPROBANTE + WHATSAPP ==================== */
+  /* ==================== 5. PEDIDO + COMPROBANTE + BOLETO PNG + WHATSAPP ==================== */
 
   async function renderOrder(UI, ctx) {
     UI.showSpinner();
@@ -901,7 +1115,10 @@ window.RifaPublicViews = (function () {
                       <span class="eyebrow">${t('yourNumbers')}</span>
                       <h2 class="h3 mt-2 mb-0">${order.quantity} ${order.quantity === 1 ? t('ticketSing') : t('ticketPlur')}</h2>
                     </div>
-                    <button class="btn btn-outline-light rounded-pill btn-sm" id="btnCopyTickets" type="button"><i class="bi bi-copy me-1"></i>${t('copyNumbers')}</button>
+                    <div class="d-flex flex-wrap gap-2">
+                      ${order.status === 'paid' ? `<button class="btn btn-success rounded-pill btn-sm" id="btnDownloadTicket" type="button"><i class="bi bi-download me-1"></i>${t('downloadTicket')}</button>` : ''}
+                      <button class="btn btn-outline-light rounded-pill btn-sm" id="btnCopyTickets" type="button"><i class="bi bi-copy me-1"></i>${t('copyNumbers')}</button>
+                    </div>
                   </div>
                   <div class="ticket-number-grid mt-4">${order.ticket_numbers.map((tk) => `<span>${UI.esc(tk)}</span>`).join('')}</div>
                   <div class="summary-row total mt-4"><span>${t('totalLabel')}</span><strong>${fmt(order.subtotal)}</strong></div>
@@ -911,7 +1128,7 @@ window.RifaPublicViews = (function () {
                   <section class="panel-card p-4 p-lg-5 mt-4">
                     <div class="d-flex align-items-center gap-3 mb-4">
                       <div class="section-icon"><i class="bi bi-receipt"></i></div>
-                      <div><h2 class="h3 mb-1">${t('uploadTitle')}</h2></div>
+                      <div><h2 class="h3 mb-1">${order.has_proof ? 'Actualizar comprobante' : t('uploadTitle')}</h2></div>
                     </div>
                     <form id="proofForm">
                       <div class="mb-3"><label class="form-label">${t('uploadRef')} *</label><input class="form-control form-control-lg" name="reference" value="${UI.esc(order.payment_ref || '')}" required minlength="3" /></div>
@@ -957,6 +1174,20 @@ window.RifaPublicViews = (function () {
       const btnAcc = document.getElementById('btnCopyAcc');
       if (btnAcc && pm?.account_number) btnAcc.onclick = () => UI.copyText(pm.account_number, t('copied'));
 
+      const btnDl = document.getElementById('btnDownloadTicket');
+      if (btnDl && window.RifaTicketCard) {
+        btnDl.onclick = () => window.RifaTicketCard.download({
+          orgName: org.name,
+          raffleTitle: order.raffle_title,
+          orderCode: order.order_code,
+          totalLabel: fmt(order.subtotal),
+          paidAt: order.paid_at,
+          tickets: order.ticket_numbers,
+          primaryColor: org.brand?.primary || '#28d17c',
+          lang: I18n.getLang(org)
+        });
+      }
+
       if (order.status === 'pending_payment' && order.expires_at) {
         const $cd = document.getElementById('orderCountdown');
         const tick = () => {
@@ -998,7 +1229,7 @@ window.RifaPublicViews = (function () {
     }
   }
 
-  /* ==================== 6. CONSULTA PROTEGIDA & HISTORIAL ==================== */
+  /* ==================== 6. CONSULTA PROTEGIDA Y HISTORIAL ==================== */
 
   async function renderLookup(UI, ctx) {
     UI.showSpinner();
@@ -1035,14 +1266,15 @@ window.RifaPublicViews = (function () {
       try {
         const res = await RifaApi.call('public.lookup', { orgSlug: org.slug, email: fd.get('email'), documentLast4: fd.get('documentLast4') }, { skipAuth: true });
         if (!res.orders.length) { $out.innerHTML = '<div class="alert alert-secondary mb-0">No encontramos boletos confirmados con esos datos.</div>'; return; }
-        $out.innerHTML = res.orders.map((o) => `
+        $out.innerHTML = res.orders.map((o, i) => `
           <article class="panel-card p-3 mt-3">
-            <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
               <div><strong>${UI.esc(o.raffle_title)}</strong><div class="small text-secondary">${UI.esc(o.order_code)} · ${fmt(o.subtotal, o.currency)}</div></div>
-              <span class="badge text-bg-success">Pagado</span>
+              <button class="btn btn-sm btn-success rounded-pill btn-dl-ticket" data-ord-idx="${i}" type="button"><i class="bi bi-download me-1"></i>${t('downloadTicket')}</button>
             </div>
             <div class="d-flex flex-wrap gap-2 mt-3">${o.tickets.map((tk) => `<span class="ticket-number-chip">${UI.esc(tk)}</span>`).join('')}</div>
           </article>`).join('');
+        bindTicketDownloadButtons($out, res.orders, org);
       } catch (err) {
         $out.innerHTML = `<div class="alert alert-danger mb-0">${UI.esc(err.message)}</div>`;
       }

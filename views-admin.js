@@ -603,9 +603,10 @@ window.RifaAdminViews = (function () {
               <form id="newRaffleForm" class="row g-3">
                 <div class="col-md-6"><label class="form-label">Título *</label><input class="form-control" name="title" required /></div>
                 <div class="col-md-6"><label class="form-label">Subtítulo</label><input class="form-control" name="subtitle" /></div>
-                <div class="col-md-6"><label class="form-label">Premio principal *</label><input class="form-control" name="prizeName" required /></div>
+                <div class="col-md-5"><label class="form-label">Premio principal *</label><input class="form-control" name="prizeName" required /></div>
                 <div class="col-md-3"><label class="form-label">Precio (${UI.esc(org.currency)}) *</label><input class="form-control" name="ticketPrice" type="number" step="0.01" min="0.01" required /></div>
-                <div class="col-md-3"><label class="form-label">Total boletos *</label><input class="form-control" name="totalTickets" type="number" min="10" max="50000" value="1000" required /></div>
+                <div class="col-md-2"><label class="form-label">Total boletos *</label><input class="form-control" name="totalTickets" type="number" min="10" max="50000" value="1000" required /></div>
+                <div class="col-md-2"><label class="form-label">Compra mínima</label><input class="form-control" name="minTickets" type="number" min="1" max="50" value="1" /></div>
                 <div class="col-md-4"><label class="form-label">Asignación</label>
                   <select class="form-select" name="assignmentMode">
                     <option value="mixed_unique">Mixta (elegir o aleatoria)</option>
@@ -613,8 +614,13 @@ window.RifaAdminViews = (function () {
                     <option value="selectable_unique">Solo manual</option>
                   </select>
                 </div>
-                <div class="col-md-4"><label class="form-label">Número inicial</label><input class="form-control" name="startNumber" type="number" value="0" /></div>
-                <div class="col-md-4 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="setAsFeatured" id="chkFeat" checked /><label class="form-check-label" for="chkFeat">Mostrar como principal</label></div></div>
+                <div class="col-md-3"><label class="form-label">Fecha sorteo (reloj)</label><input class="form-control" name="drawAt" type="datetime-local" /></div>
+                <div class="col-md-3"><label class="form-label">Etiqueta (ej. PREMIUM)</label><input class="form-control" name="badgeLabel" maxlength="24" placeholder="Opcional" /></div>
+                <div class="col-md-2"><label class="form-label">Núm. inicial</label><input class="form-control" name="startNumber" type="number" value="0" /></div>
+                <div class="col-md-6 d-flex align-items-center gap-4">
+                  <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="setAsFeatured" checked /><span class="form-check-label small">Mostrar como principal</span></label>
+                  <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="showTopBuyers" /><span class="form-check-label small">Activar Top Compradores</span></label>
+                </div>
                 <div class="col-12"><button id="btnCreateRaffle" class="btn btn-success rounded-pill px-4" type="submit"><i class="bi bi-stars me-1"></i>Crear rifa</button></div>
               </form>
             </section>` : ''}`;
@@ -632,7 +638,9 @@ window.RifaAdminViews = (function () {
               const fd = new FormData(form);
               const payload = Object.fromEntries(fd.entries());
               payload.orgId = org.org_id;
+              payload.minTickets = Number(fd.get('minTickets') || 1);
               payload.setAsFeatured = fd.get('setAsFeatured') === 'on';
+              payload.showTopBuyers = fd.get('showTopBuyers') === 'on';
               const created = await RifaApi.call('admin.raffle.create', payload);
               UI.toast('Rifa creada con inventario JSON.');
               renderAdminPanel(UI, 'raffle-cfg', created.raffle_uid);
@@ -645,6 +653,11 @@ window.RifaAdminViews = (function () {
       if (activeTab === 'raffle-cfg' && subParam) {
         const det = await RifaApi.call('admin.raffle.details', { orgId: org.org_id, raffleUid: subParam });
         const rf = det.raffle;
+        const rfMeta = (() => { try { return JSON.parse(rf.social_json || '{}'); } catch (_) { return {}; } })();
+        const rfDrawLocal = rf.draw_at ? (() => {
+          const d = new Date(rf.draw_at);
+          return isNaN(d.getTime()) ? String(rf.draw_at).slice(0, 16) : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        })() : '';
         $body.innerHTML = `
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <h2 class="h3 mb-0"><i class="bi bi-sliders me-2 text-success"></i>${UI.esc(rf.title)}</h2>
@@ -663,10 +676,16 @@ window.RifaAdminViews = (function () {
                   <div class="col-12"><label class="form-label">Subtítulo</label><input class="form-control" name="subtitle" value="${UI.esc(rf.subtitle || '')}" /></div>
                   <div class="col-12"><label class="form-label">Descripción</label><textarea class="form-control" name="description" rows="2">${UI.esc(rf.description || '')}</textarea></div>
                   <div class="col-md-4"><label class="form-label">Precio (${UI.esc(org.currency)})</label><input class="form-control" name="ticketPrice" type="number" step="0.01" value="${Number(rf.ticket_price)}" /></div>
+                  <div class="col-md-4"><label class="form-label">Compra mínima</label><input class="form-control" name="minTickets" type="number" min="1" max="50" value="${Number(rfMeta.min_tickets || 1)}" /></div>
                   <div class="col-md-4"><label class="form-label">Meta (%)</label><input class="form-control" name="drawTriggerPct" type="number" min="1" max="100" value="${Number(rf.draw_trigger_pct || 100)}" /></div>
-                  <div class="col-md-4"><label class="form-label">WhatsApp</label><input class="form-control" name="whatsapp" value="${UI.esc(rf.whatsapp || '')}" /></div>
+                  <div class="col-md-5"><label class="form-label">Fecha sorteo (reloj)</label><input class="form-control" name="drawAt" type="datetime-local" value="${UI.esc(rfDrawLocal)}" /></div>
+                  <div class="col-md-4"><label class="form-label">Etiqueta (PREMIUM / FLASH)</label><input class="form-control" name="badgeLabel" maxlength="24" value="${UI.esc(rfMeta.badge_label || '')}" /></div>
+                  <div class="col-md-3"><label class="form-label">WhatsApp</label><input class="form-control" name="whatsapp" value="${UI.esc(rf.whatsapp || '')}" /></div>
                   <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
-                    <label class="form-check"><input class="form-check-input" type="checkbox" name="setAsFeatured" ${org.featured_raffle_uid === rf.raffle_uid ? 'checked' : ''} /><span class="form-check-label small">Actividad principal en la tienda</span></label>
+                    <div class="d-flex flex-wrap gap-3">
+                      <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="setAsFeatured" ${org.featured_raffle_uid === rf.raffle_uid ? 'checked' : ''} /><span class="form-check-label small">Principal</span></label>
+                      <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="showTopBuyers" ${rfMeta.show_top_buyers ? 'checked' : ''} /><span class="form-check-label small">Top Compradores</span></label>
+                    </div>
                     <button class="btn btn-success rounded-pill px-4" type="submit">Guardar cambios</button>
                   </div>
                 </form>
@@ -769,7 +788,14 @@ window.RifaAdminViews = (function () {
         document.getElementById('rfEditForm').onsubmit = async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          await RifaApi.call('admin.raffle.update', { orgId: org.org_id, raffleUid: rf.raffle_uid, ...Object.fromEntries(fd.entries()), setAsFeatured: fd.get('setAsFeatured') === 'on' });
+          await RifaApi.call('admin.raffle.update', {
+            orgId: org.org_id,
+            raffleUid: rf.raffle_uid,
+            ...Object.fromEntries(fd.entries()),
+            minTickets: Number(fd.get('minTickets') || 1),
+            setAsFeatured: fd.get('setAsFeatured') === 'on',
+            showTopBuyers: fd.get('showTopBuyers') === 'on'
+          });
           UI.toast('Rifa actualizada.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
