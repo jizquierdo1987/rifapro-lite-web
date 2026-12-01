@@ -1,5 +1,6 @@
 window.RifaAdminViews = (function () {
   const I18n = window.RifaI18n;
+  let adminRenderSeq = 0;
 
   function countryOptionsHtml(selected) {
     return Object.values(I18n.COUNTRIES).map((c) =>
@@ -274,6 +275,7 @@ window.RifaAdminViews = (function () {
   /* ==================== PANEL ORGANIZADOR Y COLABORADORES (/admin) ==================== */
 
   async function renderAdminPanel(UI, activeTab = 'orders', subParam = '') {
+    const mySeq = ++adminRenderSeq;
     const session = RifaApi.getSession();
     if (!session) return UI.navigate('/login');
     UI.applyPlatformShell();
@@ -284,6 +286,7 @@ window.RifaAdminViews = (function () {
     try {
       const orgId = session.activeOrg?.org_id || session.memberships?.[0]?.org_id || '';
       const dash = await RifaApi.call('admin.dashboard', { orgId });
+      if (mySeq !== adminRenderSeq) return;
       const org = dash.organization;
       const role = dash.role;
       const canOperate = ['operator', 'admin', 'owner'].includes(role);
@@ -344,6 +347,7 @@ window.RifaAdminViews = (function () {
         const openProofModal = async (orderCode) => {
           try {
             const p = await RifaApi.call('admin.order.proof', { orgId: org.org_id, orderCode });
+            if (mySeq !== adminRenderSeq) return;
             UI.openModal(`Comprobante · ${p.orderCode}`, p.mimeType === 'application/pdf'
               ? `<iframe src="${p.dataUrl}" style="width:100%;height:70vh;border:0"></iframe>`
               : `<img src="${p.dataUrl}" class="img-fluid rounded-3" alt="Comprobante" />`);
@@ -500,13 +504,16 @@ window.RifaAdminViews = (function () {
               b.disabled = true;
               try {
                 const r = await RifaApi.call('admin.order.review', { orgId: org.org_id, orderCode: b.dataset.code, decision: b.dataset.dec });
+                if (mySeq !== adminRenderSeq) return;
                 let msg = r.instantAwards?.length
                   ? `Aprobado + ¡${r.instantAwards.length} premio(s) instantáneo(s)!`
                   : `Pedido actualizado: ${r.status}`;
                 if (r.emailStatus === 'sent') msg += ' · Correo enviado.';
                 else if (r.emailStatus === 'error') msg += ' · Aviso: falló envío de correo.';
                 UI.toast(msg, r.emailStatus === 'error');
-                renderAdminPanel(UI, 'orders');
+                if (mySeq === adminRenderSeq) {
+                  renderAdminPanel(UI, 'orders');
+                }
               } catch (err) { UI.toast(err.message, true); b.disabled = false; }
             };
           });
@@ -652,6 +659,7 @@ window.RifaAdminViews = (function () {
       /* ---- SUBVISTA: CONFIGURADOR COMPLETO DE UNA RIFA ---- */
       if (activeTab === 'raffle-cfg' && subParam) {
         const det = await RifaApi.call('admin.raffle.details', { orgId: org.org_id, raffleUid: subParam });
+        if (mySeq !== adminRenderSeq) return;
         const rf = det.raffle;
         const rfMeta = (() => { try { return JSON.parse(rf.social_json || '{}'); } catch (_) { return {}; } })();
         const rfDrawLocal = rf.draw_at ? (() => {
@@ -796,6 +804,7 @@ window.RifaAdminViews = (function () {
             setAsFeatured: fd.get('setAsFeatured') === 'on',
             showTopBuyers: fd.get('showTopBuyers') === 'on'
           });
+          if (mySeq !== adminRenderSeq) return;
           UI.toast('Rifa actualizada.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
@@ -803,10 +812,11 @@ window.RifaAdminViews = (function () {
           e.preventDefault();
           const fd = new FormData(e.target);
           await RifaApi.call('admin.package.save', { orgId: org.org_id, raffleUid: rf.raffle_uid, ...Object.fromEntries(fd.entries()) });
+          if (mySeq !== adminRenderSeq) return;
           UI.toast('Paquete agregado.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
-        $body.querySelectorAll('.btn-del-pkg').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.package.delete', { orgId: org.org_id, packageId: b.dataset.id }); renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); }; });
+        $body.querySelectorAll('.btn-del-pkg').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.package.delete', { orgId: org.org_id, packageId: b.dataset.id }); if (mySeq === adminRenderSeq) { renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); } }; });
         document.getElementById('przAddForm').onsubmit = async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -820,7 +830,7 @@ window.RifaAdminViews = (function () {
           UI.toast('Premio agregado.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
-        $body.querySelectorAll('.btn-del-prz').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.prize.delete', { orgId: org.org_id, prizeId: b.dataset.id }); renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); }; });
+        $body.querySelectorAll('.btn-del-prz').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.prize.delete', { orgId: org.org_id, prizeId: b.dataset.id }); if (mySeq === adminRenderSeq) { renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); } }; });
         document.getElementById('galAddForm').onsubmit = async (e) => {
           e.preventDefault();
           const f = document.getElementById('galFile').files[0];
@@ -831,7 +841,7 @@ window.RifaAdminViews = (function () {
           UI.toast('Foto agregada al carrusel.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
-        $body.querySelectorAll('.btn-del-gal').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.gallery.delete', { orgId: org.org_id, mediaId: b.dataset.id }); renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); }; });
+        $body.querySelectorAll('.btn-del-gal').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.gallery.delete', { orgId: org.org_id, mediaId: b.dataset.id }); if (mySeq === adminRenderSeq) { renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); } }; });
 
         const instForm = document.getElementById('instLockForm');
         if (instForm) {
@@ -844,7 +854,9 @@ window.RifaAdminViews = (function () {
               rewards: [{ reward_id: 'rw_1', name: fd.get('name'), reward_type: 'cash', reward_value: Number(fd.get('rewardValue') || 0), quantity: Number(fd.get('quantity')) }]
             });
             UI.toast('Premios instantáneos sellados con SHA-256.');
-            renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
+            if (mySeq === adminRenderSeq) {
+              renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
+            }
           };
         }
 
@@ -860,7 +872,9 @@ window.RifaAdminViews = (function () {
               isPublic: fd.get('isPublic') === 'on'
             });
             UI.toast('Ganador verificado y registrado.');
-            renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
+            if (mySeq === adminRenderSeq) {
+              renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
+            }
           } catch (err) { UI.toast(err.message, true); }
         };
       }
@@ -922,7 +936,9 @@ window.RifaAdminViews = (function () {
           b.onclick = async () => {
             if (!confirm('¿Eliminar este método de pago?')) return;
             await RifaApi.call('admin.payment.delete', { orgId: org.org_id, methodId: b.dataset.id });
-            renderAdminPanel(UI, 'payments');
+            if (mySeq === adminRenderSeq) {
+              renderAdminPanel(UI, 'payments');
+            }
           };
         });
         document.getElementById('pmAddForm').onsubmit = async (e) => {
@@ -936,7 +952,9 @@ window.RifaAdminViews = (function () {
           }
           await RifaApi.call('admin.payment.save', { orgId: org.org_id, ...Object.fromEntries(fd.entries()), qrFileId });
           UI.toast('Método de pago guardado.');
-          renderAdminPanel(UI, 'payments');
+          if (mySeq === adminRenderSeq) {
+            renderAdminPanel(UI, 'payments');
+          }
         };
       }
 
@@ -1167,7 +1185,9 @@ window.RifaAdminViews = (function () {
           b.onclick = async () => {
             if (!confirm('¿Quitar colaborador?')) return;
             await RifaApi.call('admin.team.remove', { orgId: org.org_id, membershipId: b.dataset.id });
-            renderAdminPanel(UI, 'team');
+            if (mySeq === adminRenderSeq) {
+              renderAdminPanel(UI, 'team');
+            }
           };
         });
         const tf = document.getElementById('teamAddForm');
@@ -1184,9 +1204,10 @@ window.RifaAdminViews = (function () {
         }
       }
     } catch (err) {
+      if (mySeq !== adminRenderSeq) return;
       UI.toast(err.message, true);
-      UI.navigate('/login');
-    }
+        if (err.status === 401) UI.navigate('/login');
+      }
   }
 
   return { renderPlatformPanel, renderAdminPanel };
