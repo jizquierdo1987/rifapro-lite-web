@@ -508,33 +508,66 @@ window.RifaPublicViews = (function () {
               </div>
             </section>` : ''}
 
-          ${raffle.instantPrizes?.visible && raffle.instantPrizes.totalCount > 0 ? `
+          ${raffle.instantPrizes?.visible && raffle.instantPrizes.totalCount > 0 ? (() => {
+            const ip = raffle.instantPrizes;
+            const isPt = I18n.getLang(org) === 'pt';
+            const rem = ip.remainingCount !== undefined ? ip.remainingCount : Math.max(0, ip.totalCount - ip.wonCount);
+            const groups = {};
+            (ip.items || []).forEach((it) => {
+              const gKey = `${it.rewardName}__${it.rewardValue ?? ''}`;
+              if (!groups[gKey]) groups[gKey] = { name: it.rewardName, value: it.rewardValue, items: [] };
+              groups[gKey].items.push(it);
+            });
+            const groupList = Object.values(groups);
+            return `
             <section class="storefront-section instant-prize-public-section" id="premios-instantaneos">
               <div class="container py-5">
-                <div class="text-center storefront-section-heading mx-auto">
-                  <div class="storefront-kicker"><i class="bi bi-lightning-charge-fill me-1"></i>${t('instantKicker')}</div>
-                  <h2 class="display-6 fw-bold mt-2">${t('instantTitle')}</h2>
-                  <p class="storefront-muted">${t('instantSub')}</p>
-                </div>
-                <div class="instant-prize-summary mx-auto mt-4">
-                  <span><strong>${raffle.instantPrizes.wonCount}</strong> ${t('wonCount')}</span>
-                  <span><strong>${raffle.instantPrizes.totalCount}</strong> ${t('totalInstant')}</span>
-                  ${raffle.instantPrizes.commitment ? `<span title="SHA-256"><i class="bi bi-shield-lock me-1"></i><code>${UI.esc(raffle.instantPrizes.commitment.slice(0, 12))}…</code></span>` : ''}
-                </div>
-                ${raffle.instantPrizes.items.length ? `
-                  <div class="row g-3 mt-3 justify-content-center">
-                    ${raffle.instantPrizes.items.map((it) => `
-                      <div class="col-6 col-md-4 col-lg-3">
-                        <article class="instant-prize-public-card h-100 ${it.won ? 'is-won' : ''} p-3">
-                          <span class="storefront-kicker">${it.won ? 'GANADO' : 'DISPONIBLE'}</span>
-                          <div class="instant-prize-number mt-2">#${UI.esc(it.ticketDisplay)}</div>
-                          <strong class="d-block mt-2">${UI.esc(it.rewardName)}</strong>
-                          ${it.rewardValue ? `<small class="storefront-muted">${fmt(it.rewardValue)}</small>` : ''}
-                        </article>
-                      </div>`).join('')}
-                  </div>` : ''}
+                <details class="instant-board-details" open>
+                  <summary class="instant-board-summary">
+                    <div class="d-flex align-items-center gap-3">
+                      <span style="font-size:1.55rem">👑</span>
+                      <div>
+                        <div class="fw-bold">${t('instantKicker')}</div>
+                        <div class="small" style="color:#fde047">
+                          ${isPt ? `Restam ${rem} de ${ip.totalCount}` : `Quedan ${rem} de ${ip.totalCount}`}
+                        </div>
+                      </div>
+                    </div>
+                    <i class="bi bi-chevron-down instant-chevron"></i>
+                  </summary>
+                  <div class="instant-board-body">
+                    ${groupList.length ? groupList.map((gr) => `
+                      <div class="mb-4">
+                        <div class="instant-tier-title">
+                          ${isPt ? 'SE SAIR UM DESTES NÚMEROS VOCÊ GANHA' : 'SI TE SALE UNO DE ESTOS NÚMEROS GANAS'}:
+                          ${UI.esc(gr.name)}${gr.value ? ` (${fmt(gr.value)})` : ''}
+                        </div>
+                        <div class="instant-chips-grid">
+                          ${gr.items.map((it) => `
+                            <div class="instant-chip ${it.won ? 'is-won' : ''}">
+                              <span class="instant-chip-num">${UI.esc(it.ticketDisplay)}</span>
+                              <span class="instant-chip-tag">${it.won ? (isPt ? '👑 SAIU!' : '👑 ¡SALIÓ!') : (isPt ? 'DISPONÍVEL' : 'ACTIVO')}</span>
+                            </div>`).join('')}
+                        </div>
+                      </div>`).join('') : `
+                      <div class="alert alert-warning small mb-0 text-center">
+                        <i class="bi bi-shield-lock me-1"></i>
+                        ${!ip.isRandomOnly
+                          ? (isPt ? 'Números ocultos por segurança porque esta campanha permite escolha manual. Aparecem aqui assim que saírem.' : 'Los números pendientes permanecen ocultos por seguridad porque esta rifa permite elegir boletos. Aparecerán aquí apenas salgan.')
+                          : (isPt ? 'Nenhum número premiado saiu ainda.' : 'Todavía no ha salido ningún número premiado.')}
+                      </div>`}
+                    <div class="instant-board-foot">
+                      <strong>${isPt ? `Restam ${rem} de ${ip.totalCount}` : `Quedan ${rem} de ${ip.totalCount}`}</strong> ·
+                      ${ip.isRandomOnly
+                        ? (isPt ? 'sorteados aleatoriamente ao comprar' : 'se asignan al azar al comprar')
+                        : (isPt ? 'verificados automaticamente ao aprovar o pagamento' : 'se validan automáticamente al aprobar el pago')}
+                      ${ip.commitment ? `<div class="mt-2 small opacity-75"><i class="bi bi-shield-lock me-1"></i>SHA-256: <code>${UI.esc(ip.commitment.slice(0, 14))}…</code></div>` : ''}
+                    </div>
+                  </div>
+                </details>
               </div>
-            </section>` : ''}
+            </section>`;
+          })() : ''}
 
           <section id="como-funciona" class="storefront-section">
             <div class="container py-5">

@@ -95,6 +95,58 @@
       body.has-mobile-cta { padding-bottom: 72px; }
       body.has-mobile-cta .whatsapp-float { bottom: 82px; }
     }
+    .instant-board-details {
+      max-width: 780px; margin: 0 auto; border-radius: 20px; overflow: hidden;
+      background: linear-gradient(180deg, #16181d, #0f1115);
+      border: 1px solid rgba(250, 204, 21, .42);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, .35);
+      color: #f8fafc;
+    }
+    .instant-board-summary {
+      list-style: none; cursor: pointer; padding: 16px 22px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(90deg, rgba(250, 204, 21, .16), rgba(234, 179, 8, .05));
+      user-select: none;
+    }
+    .instant-board-summary::-webkit-details-marker { display: none; }
+    .instant-board-summary .instant-chevron { transition: transform .2s ease; color: #facc15; font-size: 1.15rem; }
+    .instant-board-details[open] .instant-board-summary .instant-chevron { transform: rotate(180deg); }
+    .instant-board-body { padding: 20px 22px 22px; border-top: 1px solid rgba(250, 204, 21, .18); }
+    .instant-tier-title {
+      text-align: center; font-weight: 900; font-size: 1rem; letter-spacing: .04em;
+      color: #fde047; text-transform: uppercase; margin-bottom: 14px;
+    }
+    .instant-chips-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px;
+    }
+    .instant-chip {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 58px; padding: 8px 6px; border-radius: 12px; text-align: center;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(250, 204, 21, .35);
+      color: #ffffff;
+    }
+    .instant-chip-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 900; font-size: 1.05rem; letter-spacing: .04em; line-height: 1.1;
+    }
+    .instant-chip-tag {
+      font-size: .62rem; font-weight: 800; letter-spacing: .05em; margin-top: 4px;
+      color: #94a3b8; text-transform: uppercase;
+    }
+    .instant-chip.is-won {
+      background: linear-gradient(145deg, #fde047, #eab308);
+      border-color: #fef08a; color: #1c1302;
+      box-shadow: 0 8px 20px rgba(234, 179, 8, .28);
+    }
+    .instant-chip.is-won .instant-chip-num {
+      text-decoration: line-through; text-decoration-thickness: 2.5px; opacity: .9;
+    }
+    .instant-chip.is-won .instant-chip-tag { color: #422006; font-weight: 900; }
+    .instant-board-foot {
+      text-align: center; font-size: .84rem; color: #cbd5e1;
+      margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08);
+    }
   </style>
 </head>
 <body class="platform-shell">
