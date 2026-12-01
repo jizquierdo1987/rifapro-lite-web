@@ -166,12 +166,21 @@
     .instant-chip.has-evidence { cursor: pointer; transition: transform .15s ease; }
     .instant-chip.has-evidence:hover { transform: translateY(-2px); }
     .instant-chip-sub { font-size: .58rem; font-weight: 700; margin-top: 2px; opacity: .88; line-height: 1.1; }
+    html, body {
+      overflow-x: clip !important;
+    }
     #header-slot {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 1040;
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 1050;
       background: var(--brand-header, #07100b);
       box-shadow: 0 4px 20px rgba(0, 0, 0, .28);
+    }
+    body {
+      padding-top: 72px;
     }
     section[id], #paquetes, #como-funciona, #premios-instantaneos, #top-compradores {
       scroll-margin-top: 84px;
@@ -238,12 +247,27 @@
   <script src="/app.js?v=3.3"></script>
 
   <script>
+    if ('scrollRestoration' in history) {
+      history.scrollRestoration = 'manual';
+    }
+    window.addEventListener('load', function () {
+      if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      window.scrollTo(0, 0);
+    });
+
     document.addEventListener('click', function (e) {
-      const link = e.target.closest('.navbar-collapse a');
+      const link = e.target.closest('#header-slot a, #header-slot button:not(.navbar-toggler)');
       if (!link) return;
-      const nav = link.closest('.navbar-collapse');
-      if (nav && nav.classList.contains('show') && window.bootstrap) {
-        window.bootstrap.Collapse.getOrCreateInstance(nav).hide();
+      const nav = document.querySelector('#header-slot .navbar-collapse.show');
+      if (nav) {
+        if (window.bootstrap && window.bootstrap.Collapse) {
+          window.bootstrap.Collapse.getOrCreateInstance(nav, { toggle: false }).hide();
+        }
+        nav.classList.remove('show');
+        const toggler = document.querySelector('#header-slot .navbar-toggler');
+        if (toggler) toggler.setAttribute('aria-expanded', 'false');
       }
     });
   </script>
