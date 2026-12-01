@@ -5,6 +5,59 @@ window.RifaPublicViews = (function () {
     return customDomain ? '' : `/o/${encodeURIComponent(slug)}`;
   }
 
+  function normTk(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    return d ? String(Number(d)) : String(v || '').trim();
+  }
+
+  function formatRewardTitle(name, value, fmt) {
+    const clean = String(name || 'Premio instantáneo').trim();
+    if (!value || Number(value) <= 0) return clean;
+    const valDigits = String(Math.round(Number(value)));
+    const nameDigits = clean.replace(/[^\d]/g, '');
+    if (valDigits && nameDigits.includes(valDigits)) return clean;
+    return `${clean} (${fmt(value)})`;
+  }
+
+  function renderInstantWinBanner(UI, org, raffle, orderCode, instantWins, fmt) {
+    if (!Array.isArray(instantWins) || !instantWins.length) return '';
+    const isPt = I18n.getLang(org) === 'pt';
+    const waDigits = String((raffle && raffle.whatsapp) || org?.phone || '').replace(/\D/g, '');
+    const numsLabel = instantWins.map((w) => `#${w.ticketDisplay}`).join(', ');
+    const waMsg = encodeURIComponent(
+      isPt
+        ? `Olá ${org.name}, ganhei um prêmio instantâneo! Pedido ${orderCode}, bilhete(s): ${numsLabel}. Como combino a entrega?`
+        : `Hola ${org.name}, ¡gané un premio instantáneo! Mi pedido es ${orderCode} y mi boleto premiado es ${numsLabel}. ¿Cómo coordino la entrega?`
+    );
+    const waUrl = waDigits ? `https://wa.me/${waDigits}?text=${waMsg}` : '';
+    const allDelivered = instantWins.every((w) => w.delivered);
+
+    return `
+      <div class="instant-win-banner mt-3">
+        <div class="d-flex align-items-start gap-3">
+          <div style="font-size:1.7rem;line-height:1">🏆</div>
+          <div class="flex-grow-1">
+            <div class="fw-bold" style="color:#fde047">
+              ${isPt ? 'PARABÉNS! VOCÊ GANHOU PRÊMIO INSTANTÂNEO' : '¡FELICIDADES! TIENES BOLETO PREMIADO AL INSTANTE'}
+            </div>
+            <div class="vstack gap-1 mt-2">
+              ${instantWins.map((w) => `
+                <div class="small">
+                  <strong>👑 #${UI.esc(w.ticketDisplay)}</strong> — ${UI.esc(formatRewardTitle(w.rewardName, w.rewardValue, fmt))}
+                  ${w.delivered
+                    ? `<span class="badge text-bg-success ms-1">${isPt ? 'Entregue' : 'Entregado'}</span>`
+                    : `<span class="badge text-bg-warning text-dark ms-1">${isPt ? 'Pendente de entrega' : 'Pendiente de entrega'}</span>`}
+                </div>`).join('')}
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+              ${waUrl && !allDelivered ? `<a class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3" href="${waUrl}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>${isPt ? 'Reclamar prêmio no WhatsApp' : 'Reclamar premio por WhatsApp'}</a>` : ''}
+              ${instantWins.filter((w) => w.evidenceUrl).map((w) => `<a class="btn btn-sm btn-outline-warning rounded-pill px-3" href="${UI.esc(w.evidenceUrl)}" target="_blank" rel="noopener"><i class="bi bi-patch-check me-1"></i>${isPt ? 'Ver comprovante' : 'Ver evidencia'} #${UI.esc(w.ticketDisplay)}</a>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
   function renderWaFloat(org, raffle) {
     const slot = document.getElementById('wa-float-slot');
     if (!slot) return;
@@ -60,6 +113,7 @@ window.RifaPublicViews = (function () {
           totalLabel: fmt(o.subtotal, o.currency),
           paidAt: o.paid_at,
           tickets: o.tickets || [],
+          instantWins: o.instantWins || [],
           primaryColor: org.brand?.primary || '#28d17c',
           lang: I18n.getLang(org)
         });
@@ -80,7 +134,7 @@ window.RifaPublicViews = (function () {
       ['bi-globe-americas', 'Multipaís y multimoneda', 'Listo para Ecuador, República Dominicana, Colombia, Perú, México, Brasil (PT-BR + PIX), Chile y EE. UU.'],
       ['bi-people', 'Equipos y roles', 'Owner, administrador, operador y solo lectura aislados por organización.'],
       ['bi-shield-lock', 'Seguridad MFA + Step-Up', 'Autenticador TOTP obligatorio, consulta protegida y comprobantes privados.'],
-      ['bi-stars', 'Premios instantáneos SHA-256', 'Números sellados criptográficamente antes de abrir ventas y revelados al confirmar pago.']
+      ['bi-stars', 'Premios instantáneos SHA-256', 'Números sellados criptográficamente antes de abrir ventas, tachado automático ¡SALIÓ! y evidencia pública.']
     ];
 
     UI.$app.innerHTML = `
@@ -210,7 +264,7 @@ window.RifaPublicViews = (function () {
     };
   }
 
-  /* ==================== 3. STOREFRONT WHITE-LABEL V3 ==================== */
+  /* ==================== 3. STOREFRONT WHITE-LABEL V3.2 ==================== */
 
   async function renderStorefront(UI, ctx) {
     UI.showSpinner();
@@ -256,7 +310,9 @@ window.RifaPublicViews = (function () {
       const remaining = Math.max(0, Number(raffle.remainingTargetCapacity || 0));
       const minTickets = Math.max(1, Number(raffle.min_tickets || 1));
       const salesOpen = raffle.status === 'active' && remaining >= minTickets;
-      const packages = raffle.packages || [];
+      const allPackages = raffle.packages || [];
+      const eligiblePackages = allPackages.filter((p) => Number(p.quantity) >= minTickets);
+      const packages = eligiblePackages.length ? eligiblePackages : allPackages;
       const prizes = raffle.prizes || [];
       const gallery = raffle.gallery || [];
       const topBuyers = raffle.topBuyers || [];
@@ -271,6 +327,8 @@ window.RifaPublicViews = (function () {
 
       const btnPkgLabel = raffle.assignment_mode === 'selectable_unique'
         ? t('btnChoose') : (raffle.assignment_mode === 'mixed_unique' ? t('btnMix') : t('btnBuy'));
+
+      const instantItems = (raffle.instantPrizes && Array.isArray(raffle.instantPrizes.items)) ? raffle.instantPrizes.items : [];
 
       if (salesOpen) document.body.classList.add('has-mobile-cta');
 
@@ -513,12 +571,13 @@ window.RifaPublicViews = (function () {
             const isPt = I18n.getLang(org) === 'pt';
             const rem = ip.remainingCount !== undefined ? ip.remainingCount : Math.max(0, ip.totalCount - ip.wonCount);
             const groups = {};
-            (ip.items || []).forEach((it) => {
+            instantItems.forEach((it, idx) => {
               const gKey = `${it.rewardName}__${it.rewardValue ?? ''}`;
               if (!groups[gKey]) groups[gKey] = { name: it.rewardName, value: it.rewardValue, items: [] };
-              groups[gKey].items.push(it);
+              groups[gKey].items.push(Object.assign({}, it, { _idx: idx }));
             });
             const groupList = Object.values(groups);
+            const hasAnyEvidence = instantItems.some((it) => it.won && (it.evidenceUrl || it.delivered));
             return `
             <section class="storefront-section instant-prize-public-section" id="premios-instantaneos">
               <div class="container py-5">
@@ -540,14 +599,18 @@ window.RifaPublicViews = (function () {
                       <div class="mb-4">
                         <div class="instant-tier-title">
                           ${isPt ? 'SE SAIR UM DESTES NÚMEROS VOCÊ GANHA' : 'SI TE SALE UNO DE ESTOS NÚMEROS GANAS'}:
-                          ${UI.esc(gr.name)}${gr.value ? ` (${fmt(gr.value)})` : ''}
+                          ${UI.esc(formatRewardTitle(gr.name, gr.value, fmt))}
                         </div>
                         <div class="instant-chips-grid">
-                          ${gr.items.map((it) => `
-                            <div class="instant-chip ${it.won ? 'is-won' : ''}">
-                              <span class="instant-chip-num">${UI.esc(it.ticketDisplay)}</span>
-                              <span class="instant-chip-tag">${it.won ? (isPt ? '👑 SAIU!' : '👑 ¡SALIÓ!') : (isPt ? 'DISPONÍVEL' : 'ACTIVO')}</span>
-                            </div>`).join('')}
+                          ${gr.items.map((it) => {
+                            const clickable = it.won && (it.delivered || it.evidenceUrl);
+                            return `
+                              <div class="instant-chip ${it.won ? 'is-won' : ''} ${clickable ? 'has-evidence' : ''}" ${clickable ? `data-ev-idx="${it._idx}" title="Ver entrega"` : ''}>
+                                <span class="instant-chip-num">${UI.esc(it.ticketDisplay)}</span>
+                                <span class="instant-chip-tag">${it.won ? (isPt ? '👑 SAIU!' : '👑 ¡SALIÓ!') : (isPt ? 'DISPONÍVEL' : 'ACTIVO')}</span>
+                                ${it.delivered ? `<span class="instant-chip-sub">✅ ${UI.esc(it.winnerName || (isPt ? 'Entregue' : 'Entregado'))}${it.evidenceUrl ? ' · Ver' : ''}</span>` : ''}
+                              </div>`;
+                          }).join('')}
                         </div>
                       </div>`).join('') : `
                       <div class="alert alert-warning small mb-0 text-center">
@@ -561,6 +624,7 @@ window.RifaPublicViews = (function () {
                       ${ip.isRandomOnly
                         ? (isPt ? 'sorteados aleatoriamente ao comprar' : 'se asignan al azar al comprar')
                         : (isPt ? 'verificados automaticamente ao aprovar o pagamento' : 'se validan automáticamente al aprobar el pago')}
+                      ${hasAnyEvidence ? `<div class="mt-1 small" style="color:#fde047"><i class="bi bi-hand-index-thumb me-1"></i>${isPt ? 'Toque em um número entregue para ver a evidência.' : 'Toca cualquier número marcado con ✅ para ver el ganador y la evidencia.'}</div>` : ''}
                       ${ip.commitment ? `<div class="mt-2 small opacity-75"><i class="bi bi-shield-lock me-1"></i>SHA-256: <code>${UI.esc(ip.commitment.slice(0, 14))}…</code></div>` : ''}
                     </div>
                   </div>
@@ -649,6 +713,32 @@ window.RifaPublicViews = (function () {
             </div>` : ''}
         </main>`;
 
+      document.querySelectorAll('.instant-chip.has-evidence').forEach((chip) => {
+        chip.onclick = () => {
+          const it = instantItems[Number(chip.dataset.evIdx)];
+          if (!it) return;
+          const vid = it.evidenceUrl && it.evidenceType !== 'image' ? I18n.getEmbeddableVideo(it.evidenceUrl) : null;
+          let mediaHtml = '';
+          if (it.evidenceUrl && it.evidenceType === 'image') {
+            mediaHtml = `<img src="${UI.esc(it.evidenceUrl)}" alt="Evidencia de entrega" class="img-fluid rounded-4 w-100 mt-3" />`;
+          } else if (vid && vid.embeddable) {
+            mediaHtml = `<div class="ratio ratio-16x9 bg-black rounded-4 overflow-hidden mt-3"><iframe src="${UI.esc(vid.embedUrl)}" allowfullscreen></iframe></div>`;
+          } else if (it.evidenceUrl) {
+            mediaHtml = `<a class="btn btn-success rounded-pill mt-3" href="${UI.esc(it.evidenceUrl)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir video / evidencia</a>`;
+          }
+          UI.openModal(
+            `👑 Premio instantáneo #${it.ticketDisplay}`,
+            `<div class="text-center">
+              <span class="badge text-bg-success rounded-pill px-3 py-2 mb-2"><i class="bi bi-patch-check-fill me-1"></i>Premio entregado</span>
+              <h4 class="fw-bold mb-1">${UI.esc(formatRewardTitle(it.rewardName, it.rewardValue, fmt))}</h4>
+              ${it.winnerName ? `<p class="mb-1">Ganador: <strong>${UI.esc(it.winnerName)}</strong></p>` : ''}
+              ${it.deliveredAt ? `<div class="small text-secondary">${new Date(it.deliveredAt).toLocaleString()}</div>` : ''}
+              ${mediaHtml}
+            </div>`
+          );
+        };
+      });
+
       if (hasCountdown) {
         const tick = () => {
           const diff = Math.max(0, Math.floor((drawMs - Date.now()) / 1000));
@@ -700,14 +790,21 @@ window.RifaPublicViews = (function () {
             orgSlug: org.slug, email: fd.get('email'), documentLast4: fd.get('documentLast4')
           }, { skipAuth: true });
           if (!res.orders.length) { $out.innerHTML = '<div class="alert alert-secondary mb-0">Sin boletos confirmados con esos datos.</div>'; return; }
-          $out.innerHTML = res.orders.map((o, i) => `
-            <div class="p-3 rounded-3 border mt-2">
-              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div><strong>${UI.esc(o.raffle_title)}</strong> · <span class="small storefront-muted">${UI.esc(o.order_code)}</span></div>
-                <button class="btn btn-sm btn-brand-outline rounded-pill btn-dl-ticket" data-ord-idx="${i}" type="button"><i class="bi bi-download me-1"></i>${t('downloadTicket')}</button>
-              </div>
-              <div class="d-flex flex-wrap gap-2 mt-2">${o.tickets.map((tk) => `<span class="ticket-number-chip">${UI.esc(tk)}</span>`).join('')}</div>
-            </div>`).join('');
+          $out.innerHTML = res.orders.map((o, i) => {
+            const winSet = new Set((o.instantWins || []).map((w) => normTk(w.ticketDisplay)));
+            return `
+              <div class="p-3 rounded-3 border mt-2">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                  <div><strong>${UI.esc(o.raffle_title)}</strong> · <span class="small storefront-muted">${UI.esc(o.order_code)}</span></div>
+                  <button class="btn btn-sm btn-brand-outline rounded-pill btn-dl-ticket" data-ord-idx="${i}" type="button"><i class="bi bi-download me-1"></i>${t('downloadTicket')}</button>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-2">${o.tickets.map((tk) => {
+                  const isWin = winSet.has(normTk(tk));
+                  return `<span class="ticket-number-chip ${isWin ? 'ticket-chip-winner' : ''}">${isWin ? '👑 ' : ''}${UI.esc(tk)}</span>`;
+                }).join('')}</div>
+                ${renderInstantWinBanner(UI, org, raffle, o.order_code, o.instantWins, fmt)}
+              </div>`;
+          }).join('');
           bindTicketDownloadButtons($out, res.orders, org);
         } catch (err) {
           $out.innerHTML = `<div class="alert alert-danger mb-0">${UI.esc(err.message)}</div>`;
@@ -720,7 +817,7 @@ window.RifaPublicViews = (function () {
     }
   }
 
-  /* ==================== 4. CHECKOUT WHITE-LABEL (1 PASO CON DATOS BANCARIOS + COPIAR + COMPROBANTE) ==================== */
+  /* ==================== 4. CHECKOUT WHITE-LABEL (1 PASO) ==================== */
 
   async function renderCheckout(UI, ctx) {
     UI.showSpinner();
@@ -1102,7 +1199,7 @@ window.RifaPublicViews = (function () {
     }
   }
 
-  /* ==================== 5. PEDIDO + COMPROBANTE + BOLETO PNG + WHATSAPP ==================== */
+  /* ==================== 5. PEDIDO + BOLETO DORADO + PNG + WHATSAPP ==================== */
 
   async function renderOrder(UI, ctx) {
     UI.showSpinner();
@@ -1129,6 +1226,8 @@ window.RifaPublicViews = (function () {
       const waDigits = String(order.whatsapp || org.phone || '').replace(/\D/g, '');
       const waText = encodeURIComponent(`Hola ${org.name}, envío mi pedido ${order.order_code} (${order.quantity} boletos: ${order.ticket_numbers.join(', ')}) por ${fmt(order.subtotal)}.`);
       const waUrl = waDigits ? `https://wa.me/${waDigits}?text=${waText}` : '';
+      const instantWins = order.status === 'paid' ? (order.instantWins || []) : [];
+      const winSet = new Set(instantWins.map((w) => normTk(w.ticketDisplay)));
 
       UI.$app.innerHTML = `
         <main class="order-page py-5">
@@ -1153,7 +1252,11 @@ window.RifaPublicViews = (function () {
                       <button class="btn btn-outline-light rounded-pill btn-sm" id="btnCopyTickets" type="button"><i class="bi bi-copy me-1"></i>${t('copyNumbers')}</button>
                     </div>
                   </div>
-                  <div class="ticket-number-grid mt-4">${order.ticket_numbers.map((tk) => `<span>${UI.esc(tk)}</span>`).join('')}</div>
+                  <div class="ticket-number-grid mt-4">${order.ticket_numbers.map((tk) => {
+                    const isWin = winSet.has(normTk(tk));
+                    return `<span class="${isWin ? 'ticket-chip-winner' : ''}">${isWin ? '👑 ' : ''}${UI.esc(tk)}</span>`;
+                  }).join('')}</div>
+                  ${renderInstantWinBanner(UI, org, boot.raffle, order.order_code, instantWins, fmt)}
                   <div class="summary-row total mt-4"><span>${t('totalLabel')}</span><strong>${fmt(order.subtotal)}</strong></div>
                 </section>
 
@@ -1216,6 +1319,7 @@ window.RifaPublicViews = (function () {
           totalLabel: fmt(order.subtotal),
           paidAt: order.paid_at,
           tickets: order.ticket_numbers,
+          instantWins,
           primaryColor: org.brand?.primary || '#28d17c',
           lang: I18n.getLang(org)
         });
@@ -1299,14 +1403,21 @@ window.RifaPublicViews = (function () {
       try {
         const res = await RifaApi.call('public.lookup', { orgSlug: org.slug, email: fd.get('email'), documentLast4: fd.get('documentLast4') }, { skipAuth: true });
         if (!res.orders.length) { $out.innerHTML = '<div class="alert alert-secondary mb-0">No encontramos boletos confirmados con esos datos.</div>'; return; }
-        $out.innerHTML = res.orders.map((o, i) => `
-          <article class="panel-card p-3 mt-3">
-            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
-              <div><strong>${UI.esc(o.raffle_title)}</strong><div class="small text-secondary">${UI.esc(o.order_code)} · ${fmt(o.subtotal, o.currency)}</div></div>
-              <button class="btn btn-sm btn-success rounded-pill btn-dl-ticket" data-ord-idx="${i}" type="button"><i class="bi bi-download me-1"></i>${t('downloadTicket')}</button>
-            </div>
-            <div class="d-flex flex-wrap gap-2 mt-3">${o.tickets.map((tk) => `<span class="ticket-number-chip">${UI.esc(tk)}</span>`).join('')}</div>
-          </article>`).join('');
+        $out.innerHTML = res.orders.map((o, i) => {
+          const winSet = new Set((o.instantWins || []).map((w) => normTk(w.ticketDisplay)));
+          return `
+            <article class="panel-card p-3 mt-3">
+              <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                <div><strong>${UI.esc(o.raffle_title)}</strong><div class="small text-secondary">${UI.esc(o.order_code)} · ${fmt(o.subtotal, o.currency)}</div></div>
+                <button class="btn btn-sm btn-success rounded-pill btn-dl-ticket" data-ord-idx="${i}" type="button"><i class="bi bi-download me-1"></i>${t('downloadTicket')}</button>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mt-3">${o.tickets.map((tk) => {
+                const isWin = winSet.has(normTk(tk));
+                return `<span class="ticket-number-chip ${isWin ? 'ticket-chip-winner' : ''}">${isWin ? '👑 ' : ''}${UI.esc(tk)}</span>`;
+              }).join('')}</div>
+              ${renderInstantWinBanner(UI, org, boot.raffle, o.order_code, o.instantWins, fmt)}
+            </article>`;
+        }).join('');
         bindTicketDownloadButtons($out, res.orders, org);
       } catch (err) {
         $out.innerHTML = `<div class="alert alert-danger mb-0">${UI.esc(err.message)}</div>`;

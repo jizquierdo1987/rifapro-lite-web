@@ -147,6 +147,22 @@
       text-align: center; font-size: .84rem; color: #cbd5e1;
       margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08);
     }
+    .ticket-chip-winner {
+      background: linear-gradient(135deg, #fde047, #eab308) !important;
+      color: #1c1302 !important;
+      border: 2px solid #fef08a !important;
+      font-weight: 900 !important;
+      box-shadow: 0 6px 18px rgba(234, 179, 8, .35);
+    }
+    .instant-win-banner {
+      border-radius: 16px; padding: 16px 18px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, .20), rgba(234, 179, 8, .08));
+      border: 1px solid rgba(250, 204, 21, .55);
+      color: inherit;
+    }
+    .instant-chip.has-evidence { cursor: pointer; transition: transform .15s ease; }
+    .instant-chip.has-evidence:hover { transform: translateY(-2px); }
+    .instant-chip-sub { font-size: .58rem; font-weight: 700; margin-top: 2px; opacity: .88; line-height: 1.1; }
   </style>
 </head>
 <body class="platform-shell">
@@ -199,13 +215,13 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
-  <script src="/config.js"></script>
-  <script src="/i18n.js"></script>
-  <script src="/ticket-card.js"></script>
-  <script src="/api.js"></script>
-  <script src="/mfa-ui.js"></script>
-  <script src="/views-public.js"></script>
-  <script src="/views-admin.js"></script>
-  <script src="/app.js"></script>
+  <script src="/config.js?v=3.2"></script>
+  <script src="/i18n.js?v=3.2"></script>
+  <script src="/ticket-card.js?v=3.2"></script>
+  <script src="/api.js?v=3.2"></script>
+  <script src="/mfa-ui.js?v=3.2"></script>
+  <script src="/views-public.js?v=3.2"></script>
+  <script src="/views-admin.js?v=3.2"></script>
+  <script src="/app.js?v=3.2"></script>
 </body>
 </html>

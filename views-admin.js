@@ -2,6 +2,63 @@ window.RifaAdminViews = (function () {
   const I18n = window.RifaI18n;
   let adminRenderSeq = 0;
 
+  function openApprovedOrderModal(UI, org, reviewRes, onGoToInstant) {
+    const s = reviewRes && reviewRes.orderSummary;
+    if (!s) return;
+    const wins = Array.isArray(reviewRes.instantWins) ? reviewRes.instantWins : [];
+    const waDigits = String(s.customer_phone || '').replace(/\D/g, '');
+    const orderLink = `${window.location.origin}/o/${encodeURIComponent(org.slug)}/pedido/${encodeURIComponent(s.order_code)}`;
+    const ticketsStr = (s.ticket_numbers || []).join(', ');
+
+    if (wins.length) {
+      const winText = wins.map((w) => `#${w.ticketDisplay} (${w.rewardName})`).join(', ');
+      const waMsg = encodeURIComponent(
+        `¡Felicidades ${s.customer_name}! 🎉 Tu compra ${s.order_code} en ${org.name} fue aprobada y ¡GANASTE un premio instantáneo con el boleto ${winText}! 🏆\n\nAquí puedes ver y descargar tus boletos:\n${orderLink}\n\nEscríbenos por aquí para coordinar la entrega de tu premio.`
+      );
+      UI.openModal(
+        '🏆 ¡Ganador de Premio Instantáneo!',
+        `<div class="instant-win-banner mb-3">
+          <div class="fw-bold mb-2" style="color:#fde047">Este pedido acertó ${wins.length} número(s) premiado(s):</div>
+          <div class="d-flex flex-wrap gap-2">
+            ${wins.map((w) => `<span class="badge ticket-chip-winner fs-6 px-3 py-2">👑 #${UI.esc(w.ticketDisplay)} · ${UI.esc(w.rewardName)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="small mb-3">
+          <div><strong>Comprador:</strong> ${UI.esc(s.customer_name)}</div>
+          ${s.customer_id_number ? `<div><strong>Documento (verificar antes de pagar):</strong> <code>${UI.esc(s.customer_id_number)}</code></div>` : ''}
+          ${s.customer_phone ? `<div><strong>WhatsApp:</strong> ${UI.esc(s.customer_phone)}</div>` : ''}
+          ${s.customer_city ? `<div><strong>Ubicación:</strong> ${UI.esc(s.customer_city)}</div>` : ''}
+          <div><strong>Pedido:</strong> ${UI.esc(s.order_code)} · <strong>Boletos:</strong> ${UI.esc(ticketsStr)}</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          ${waDigits ? `<a class="btn btn-success rounded-pill flex-grow-1" href="https://wa.me/${waDigits}?text=${waMsg}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Felicitar ganador por WhatsApp</a>` : ''}
+          <button class="btn btn-outline-warning rounded-pill" id="btnModalGoInstant" type="button"><i class="bi bi-patch-check me-1"></i>Registrar entrega</button>
+        </div>`
+      );
+      const btnGo = document.getElementById('btnModalGoInstant');
+      if (btnGo) {
+        btnGo.onclick = () => {
+          const mEl = document.getElementById('liteModal');
+          if (mEl && window.bootstrap) window.bootstrap.Modal.getOrCreateInstance(mEl).hide();
+          if (onGoToInstant) onGoToInstant(s.raffle_uid);
+        };
+      }
+      return;
+    }
+
+    if (waDigits) {
+      const waMsg = encodeURIComponent(
+        `¡Hola ${s.customer_name}! ✅ Tu pago en ${org.name} (${s.order_code}) fue aprobado.\nTus boletos asignados son: ${ticketsStr}\n\nDescarga tu boleto digital aquí:\n${orderLink}`
+      );
+      UI.openModal(
+        '✅ Pago aprobado',
+        `<p class="small mb-2">Pedido <strong>${UI.esc(s.order_code)}</strong> de <strong>${UI.esc(s.customer_name)}</strong> confirmado.</p>
+        <div class="small text-secondary mb-3">Boletos: <strong>${UI.esc(ticketsStr)}</strong></div>
+        <a class="btn btn-success rounded-pill w-100" href="https://wa.me/${waDigits}?text=${waMsg}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Enviar confirmación y boletos por WhatsApp</a>`
+      );
+    }
+  }
+
   function countryOptionsHtml(selected) {
     return Object.values(I18n.COUNTRIES).map((c) =>
       `<option value="${c.code}" ${String(selected || 'EC').toUpperCase() === c.code ? 'selected' : ''}>${c.name} (${c.currency} · ${c.phonePrefix})</option>`
@@ -503,16 +560,19 @@ window.RifaAdminViews = (function () {
               if (!confirm(`¿Confirmas ${b.dataset.dec === 'approve' ? 'APROBAR' : 'CANCELAR'} el pedido ${b.dataset.code}?`)) return;
               b.disabled = true;
               try {
-                const r = await RifaApi.call('admin.order.review', { orgId: org.org_id, orderCode: b.dataset.code, decision: b.dataset.dec });
+                const dec = b.dataset.dec;
+                const r = await RifaApi.call('admin.order.review', { orgId: org.org_id, orderCode: b.dataset.code, decision: dec });
                 if (mySeq !== adminRenderSeq) return;
-                let msg = r.instantAwards?.length
-                  ? `Aprobado + ¡${r.instantAwards.length} premio(s) instantáneo(s)!`
+                const winsCount = (r.instantWins && r.instantWins.length) || (r.instantAwards && r.instantAwards.length) || 0;
+                let msg = winsCount
+                  ? `Aprobado + ¡${winsCount} premio(s) instantáneo(s)!`
                   : `Pedido actualizado: ${r.status}`;
                 if (r.emailStatus === 'sent') msg += ' · Correo enviado.';
                 else if (r.emailStatus === 'error') msg += ' · Aviso: falló envío de correo.';
                 UI.toast(msg, r.emailStatus === 'error');
-                if (mySeq === adminRenderSeq) {
-                  renderAdminPanel(UI, 'orders');
+                await renderAdminPanel(UI, 'orders');
+                if (dec === 'approve' && r.orderSummary) {
+                  openApprovedOrderModal(UI, org, r, (rUid) => renderAdminPanel(UI, 'raffle-cfg', rUid));
                 }
               } catch (err) { UI.toast(err.message, true); b.disabled = false; }
             };
@@ -776,6 +836,36 @@ window.RifaAdminViews = (function () {
                     ${!isRand ? '<div class="form-text text-warning small">Rifa manual/mixta: la cuadrícula completa está bloqueada por seguridad.</div>' : ''}
                     <button class="btn btn-outline-success btn-sm rounded-pill" type="submit">Actualizar visibilidad</button>
                   </form>
+                  ${(det.instant.wonDetailed && det.instant.wonDetailed.length) ? `
+                    <div class="border-top border-secondary-subtle mt-3 pt-3">
+                      <div class="small fw-bold text-warning mb-2"><i class="bi bi-trophy-fill me-1"></i>Ganadores por entregar / entregados (${det.instant.wonDetailed.length})</div>
+                      <div class="vstack gap-2">
+                        ${det.instant.wonDetailed.map((w, idx) => {
+                          const waD = String(w.customerPhone || '').replace(/\D/g, '');
+                          const waM = encodeURIComponent(`¡Felicidades ${w.customerName}! 🎉 Ganaste el premio instantáneo ${w.rewardName} con el boleto #${w.ticketDisplay} en ${org.name} (pedido ${w.orderCode}). Escríbenos para coordinar la entrega.`);
+                          return `
+                            <div class="p-2 rounded-3 border border-secondary-subtle">
+                              <div class="d-flex justify-content-between align-items-center gap-2">
+                                <div>
+                                  <span class="badge ticket-chip-winner">👑 #${UI.esc(w.ticketDisplay)}</span>
+                                  <strong class="small ms-1">${UI.esc(w.rewardName)}</strong>
+                                </div>
+                                <span class="badge text-bg-${w.delivered ? 'success' : 'warning'}">${w.delivered ? 'Entregado' : 'Pendiente'}</span>
+                              </div>
+                              <div class="small text-secondary mt-1">
+                                <strong>${UI.esc(w.customerName)}</strong>${w.customerIdNumber ? ` · ID: <code>${UI.esc(w.customerIdNumber)}</code>` : ''}${w.customerCity ? ` · ${UI.esc(w.customerCity)}` : ''}
+                              </div>
+                              <div class="d-flex flex-wrap gap-1 mt-2">
+                                ${waD ? `<a class="btn btn-xs btn-sm btn-outline-success rounded-pill py-0 px-2" href="https://wa.me/${waD}?text=${waM}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>` : ''}
+                                <button class="btn btn-sm btn-outline-warning rounded-pill py-0 px-2 btn-deliver-inst" data-w-idx="${idx}" type="button">
+                                  <i class="bi bi-patch-check me-1"></i>${w.delivered ? 'Editar evidencia' : 'Marcar entregado'}
+                                </button>
+                                ${w.evidenceUrl ? `<a class="btn btn-sm btn-outline-light rounded-pill py-0 px-2" href="${UI.esc(w.evidenceUrl)}" target="_blank" rel="noopener"><i class="bi bi-eye me-1"></i>Evidencia</a>` : ''}
+                              </div>
+                            </div>`;
+                        }).join('')}
+                      </div>
+                    </div>` : ''}
                 ` : `
                   <p class="small text-secondary mb-2">Genera números premiados al azar antes de tener ventas. Acción irreversible.</p>
                   <form id="instLockForm" class="row g-2">
@@ -895,6 +985,70 @@ window.RifaAdminViews = (function () {
             } catch (err) { UI.toast(err.message, true); }
           };
         }
+
+        $body.querySelectorAll('.btn-deliver-inst').forEach((btn) => {
+          btn.onclick = () => {
+            const w = (det.instant.wonDetailed || [])[Number(btn.dataset.wIdx)];
+            if (!w) return;
+            UI.openModal(
+              `Entrega premio #${w.ticketDisplay}`,
+              `<div class="small text-secondary mb-3">
+                <strong>${UI.esc(w.rewardName)}</strong> · Comprador: <strong>${UI.esc(w.customerName)}</strong>
+                ${w.customerIdNumber ? `<br />Verifica documento antes de entregar: <code>${UI.esc(w.customerIdNumber)}</code>` : ''}
+              </div>
+              <form id="instDeliverForm" class="vstack gap-3">
+                <div>
+                  <label class="form-label small">Nombre público a mostrar en la tienda *</label>
+                  <input class="form-control" name="publicWinnerName" value="${UI.esc(w.winnerName || w.publicNameDefault || '')}" required placeholder="Ej. Jaime I." />
+                </div>
+                <div>
+                  <label class="form-label small">Foto de entrega o comprobante (opcional)</label>
+                  <input class="form-control" id="instEvFile" type="file" accept="image/*" />
+                </div>
+                <div>
+                  <label class="form-label small">O enlace a video / publicación (Instagram, TikTok, YouTube)</label>
+                  <input class="form-control" name="evidenceUrl" type="url" value="${UI.esc(w.evidenceType === 'link' ? w.evidenceUrl : '')}" placeholder="https://..." />
+                </div>
+                <div>
+                  <label class="form-label small">Nota interna (opcional)</label>
+                  <input class="form-control" name="deliveryNote" value="${UI.esc(w.deliveryNote || '')}" placeholder="Ej. Transferido a Banco Popular" />
+                </div>
+                <button id="btnConfirmDeliver" class="btn btn-success rounded-pill" type="submit"><i class="bi bi-patch-check-fill me-1"></i>Confirmar entrega y publicar</button>
+              </form>`
+            );
+
+            document.getElementById('instDeliverForm').onsubmit = async (e) => {
+              e.preventDefault();
+              const subBtn = document.getElementById('btnConfirmDeliver');
+              subBtn.disabled = true;
+              try {
+                const fd = new FormData(e.target);
+                let evidenceFileId = '';
+                const f = document.getElementById('instEvFile').files[0];
+                if (f) {
+                  const enc = await RifaApi.fileToOptimizedBase64(f);
+                  evidenceFileId = (await RifaApi.call('admin.media.upload', { orgId: org.org_id, category: 'evidence', ...enc })).fileId;
+                }
+                await RifaApi.call('admin.instant.deliver', {
+                  orgId: org.org_id,
+                  raffleUid: rf.raffle_uid,
+                  ticketKey: w.ticketKey,
+                  publicWinnerName: fd.get('publicWinnerName'),
+                  evidenceUrl: fd.get('evidenceUrl') || '',
+                  evidenceFileId,
+                  deliveryNote: fd.get('deliveryNote') || ''
+                });
+                const mEl = document.getElementById('liteModal');
+                if (mEl && window.bootstrap) window.bootstrap.Modal.getOrCreateInstance(mEl).hide();
+                UI.toast('Entrega registrada y publicada en la tienda.');
+                renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
+              } catch (err) {
+                UI.toast(err.message, true);
+                subBtn.disabled = false;
+              }
+            };
+          };
+        });
 
         document.getElementById('winRegForm').onsubmit = async (e) => {
           e.preventDefault();
