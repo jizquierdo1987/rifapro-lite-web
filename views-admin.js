@@ -657,6 +657,7 @@ window.RifaAdminViews = (function () {
       }
 
       /* ---- SUBVISTA: CONFIGURADOR COMPLETO DE UNA RIFA ---- */
+      /* ---- SUBVISTA: CONFIGURADOR COMPLETO DE UNA RIFA ---- */
       if (activeTab === 'raffle-cfg' && subParam) {
         const det = await RifaApi.call('admin.raffle.details', { orgId: org.org_id, raffleUid: subParam });
         if (mySeq !== adminRenderSeq) return;
@@ -666,6 +667,8 @@ window.RifaAdminViews = (function () {
           const d = new Date(rf.draw_at);
           return isNaN(d.getTime()) ? String(rf.draw_at).slice(0, 16) : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
         })() : '';
+        const isRand = String(rf.assignment_mode || 'random_unique') === 'random_unique';
+
         $body.innerHTML = `
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
             <h2 class="h3 mb-0"><i class="bi bi-sliders me-2 text-success"></i>${UI.esc(rf.title)}</h2>
@@ -675,43 +678,28 @@ window.RifaAdminViews = (function () {
           <div class="row g-4">
             <div class="col-xl-7">
               <section class="panel-card p-4 mb-4">
-                <span class="eyebrow">Transparencia SHA-256</span>
-                <h3 class="h5 mt-1">Premios instantáneos</h3>
-                ${(() => {
-                  const isRand = String(rf.assignment_mode || 'random_unique') === 'random_unique';
-                  if (det.instant.status === 'locked') {
-                    return `
-                      <div class="alert alert-success small mb-2">
-                        <strong>Bloqueados (${det.instant.wonItems.length} / ${det.instant.totalCount || det.instant.wonItems.length} salieron).</strong><br />
-                        Sello: <code class="text-break">${UI.esc(det.instant.commitment || '')}</code>
-                      </div>
-                      <form id="instVisForm" class="d-grid gap-2 mt-2">
-                        <label class="form-label small mb-0">Visibilidad en la tienda</label>
-                        <select class="form-select form-select-sm" name="visibility">
-                          ${isRand ? `<option value="all_numbers" ${det.instant.visibility === 'all_numbers' ? 'selected' : ''}>Cuadrícula completa (tachar ¡SALIÓ!)</option>` : ''}
-                          <option value="won_only" ${det.instant.visibility === 'won_only' ? 'selected' : ''}>Solo mostrar cuando ya salieron</option>
-                          <option value="hidden" ${det.instant.visibility === 'hidden' ? 'selected' : ''}>Ocultar sección</option>
-                        </select>
-                        ${!isRand ? '<div class="form-text text-warning small">Rifa manual/mixta: la cuadrícula completa está bloqueada por seguridad.</div>' : ''}
-                        <button class="btn btn-outline-success btn-sm rounded-pill" type="submit">Actualizar visibilidad</button>
-                      </form>`;
-                  }
-                  return `
-                    <p class="small text-secondary mb-2">Genera números premiados al azar antes de tener ventas. Acción irreversible.</p>
-                    <form id="instLockForm" class="row g-2">
-                      <div class="col-md-6"><input class="form-control form-control-sm" name="name" placeholder="Ej. Premio RD$ 5,000" required /></div>
-                      <div class="col-md-3"><input class="form-control form-control-sm" name="rewardValue" type="number" step="0.01" placeholder="Valor" /></div>
-                      <div class="col-md-3"><input class="form-control form-control-sm" name="quantity" type="number" min="1" max="100" value="10" required /></div>
-                      <div class="col-12">
-                        <select class="form-select form-select-sm" name="visibility">
-                          ${isRand ? '<option value="all_numbers" selected>Mostrar cuadrícula completa y tachar ¡SALIÓ!</option>' : ''}
-                          <option value="won_only" ${!isRand ? 'selected' : ''}>Ocultar pendientes (mostrar solo al salir)</option>
-                        </select>
-                        ${!isRand ? '<div class="form-text text-warning small">Para mostrar la cuadrícula previa estilo ¡SALIÓ!, crea la rifa en modo "Solo aleatoria".</div>' : ''}
-                      </div>
-                      <div class="col-12"><button class="btn btn-warning btn-sm rounded-pill w-100" type="submit"><i class="bi bi-shuffle me-1"></i>Generar y sellar SHA-256</button></div>
-                    </form>`;
-                })()}
+                <h3 class="h5 mb-3">Datos generales y estado</h3>
+                <form id="rfEditForm" class="row g-3">
+                  <div class="col-md-8"><label class="form-label">Título</label><input class="form-control" name="title" value="${UI.esc(rf.title)}" required /></div>
+                  <div class="col-md-4"><label class="form-label">Estado</label>
+                    <select class="form-select" name="status">${['draft', 'active', 'paused', 'closed', 'drawn', 'archived'].map((s) => `<option value="${s}" ${rf.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+                  </div>
+                  <div class="col-12"><label class="form-label">Subtítulo</label><input class="form-control" name="subtitle" value="${UI.esc(rf.subtitle || '')}" /></div>
+                  <div class="col-12"><label class="form-label">Descripción</label><textarea class="form-control" name="description" rows="2">${UI.esc(rf.description || '')}</textarea></div>
+                  <div class="col-md-4"><label class="form-label">Precio (${UI.esc(org.currency)})</label><input class="form-control" name="ticketPrice" type="number" step="0.01" value="${Number(rf.ticket_price)}" /></div>
+                  <div class="col-md-4"><label class="form-label">Compra mínima</label><input class="form-control" name="minTickets" type="number" min="1" max="50" value="${Number(rfMeta.min_tickets || 1)}" /></div>
+                  <div class="col-md-4"><label class="form-label">Meta (%)</label><input class="form-control" name="drawTriggerPct" type="number" min="1" max="100" value="${Number(rf.draw_trigger_pct || 100)}" /></div>
+                  <div class="col-md-5"><label class="form-label">Fecha sorteo (reloj)</label><input class="form-control" name="drawAt" type="datetime-local" value="${UI.esc(rfDrawLocal)}" /></div>
+                  <div class="col-md-4"><label class="form-label">Etiqueta (PREMIUM / FLASH)</label><input class="form-control" name="badgeLabel" maxlength="24" value="${UI.esc(rfMeta.badge_label || '')}" /></div>
+                  <div class="col-md-3"><label class="form-label">WhatsApp</label><input class="form-control" name="whatsapp" value="${UI.esc(rf.whatsapp || '')}" /></div>
+                  <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="d-flex flex-wrap gap-3">
+                      <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="setAsFeatured" ${org.featured_raffle_uid === rf.raffle_uid ? 'checked' : ''} /><span class="form-check-label small">Principal</span></label>
+                      <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="showTopBuyers" ${rfMeta.show_top_buyers ? 'checked' : ''} /><span class="form-check-label small">Top Compradores</span></label>
+                    </div>
+                    <button class="btn btn-success rounded-pill px-4" type="submit">Guardar cambios</button>
+                  </div>
+                </form>
               </section>
 
               <section class="panel-card p-4 mb-4">
@@ -774,14 +762,33 @@ window.RifaAdminViews = (function () {
                 <span class="eyebrow">Transparencia SHA-256</span>
                 <h3 class="h5 mt-1">Premios instantáneos</h3>
                 ${det.instant.status === 'locked' ? `
-                  <div class="alert alert-success small mb-2"><strong>Bloqueados.</strong> Sello: <code class="text-break">${UI.esc(det.instant.commitment || '')}</code></div>
-                  <div class="small text-secondary">Ganados detectados: <strong>${det.instant.wonItems.length}</strong></div>
+                  <div class="alert alert-success small mb-2">
+                    <strong>Bloqueados (${det.instant.wonItems.length} / ${det.instant.totalCount || det.instant.wonItems.length} salieron).</strong><br />
+                    Sello: <code class="text-break">${UI.esc(det.instant.commitment || '')}</code>
+                  </div>
+                  <form id="instVisForm" class="d-grid gap-2 mt-2">
+                    <label class="form-label small mb-0">Visibilidad en la tienda</label>
+                    <select class="form-select form-select-sm" name="visibility">
+                      ${isRand ? `<option value="all_numbers" ${det.instant.visibility === 'all_numbers' ? 'selected' : ''}>Cuadrícula completa (tachar ¡SALIÓ!)</option>` : ''}
+                      <option value="won_only" ${det.instant.visibility === 'won_only' ? 'selected' : ''}>Solo mostrar cuando ya salieron</option>
+                      <option value="hidden" ${det.instant.visibility === 'hidden' ? 'selected' : ''}>Ocultar sección</option>
+                    </select>
+                    ${!isRand ? '<div class="form-text text-warning small">Rifa manual/mixta: la cuadrícula completa está bloqueada por seguridad.</div>' : ''}
+                    <button class="btn btn-outline-success btn-sm rounded-pill" type="submit">Actualizar visibilidad</button>
+                  </form>
                 ` : `
-                  <p class="small text-secondary">Genera números premiados antes de tener ventas. Acción irreversible.</p>
+                  <p class="small text-secondary mb-2">Genera números premiados al azar antes de tener ventas. Acción irreversible.</p>
                   <form id="instLockForm" class="row g-2">
-                    <div class="col-md-6"><input class="form-control form-control-sm" name="name" placeholder="Ej. Premio $50" required /></div>
+                    <div class="col-md-6"><input class="form-control form-control-sm" name="name" placeholder="Ej. Premio RD$ 5,000" required /></div>
                     <div class="col-md-3"><input class="form-control form-control-sm" name="rewardValue" type="number" step="0.01" placeholder="Valor" /></div>
-                    <div class="col-md-3"><input class="form-control form-control-sm" name="quantity" type="number" min="1" max="50" value="3" required /></div>
+                    <div class="col-md-3"><input class="form-control form-control-sm" name="quantity" type="number" min="1" max="100" value="10" required /></div>
+                    <div class="col-12">
+                      <select class="form-select form-select-sm" name="visibility">
+                        ${isRand ? '<option value="all_numbers" selected>Mostrar cuadrícula completa y tachar ¡SALIÓ!</option>' : ''}
+                        <option value="won_only" ${!isRand ? 'selected' : ''}>Ocultar pendientes (mostrar solo al salir)</option>
+                      </select>
+                      ${!isRand ? '<div class="form-text text-warning small">Para mostrar la cuadrícula previa estilo ¡SALIÓ!, crea la rifa en modo "Solo aleatoria".</div>' : ''}
+                    </div>
                     <div class="col-12"><button class="btn btn-warning btn-sm rounded-pill w-100" type="submit"><i class="bi bi-shuffle me-1"></i>Generar y sellar SHA-256</button></div>
                   </form>`}
               </section>
@@ -819,7 +826,6 @@ window.RifaAdminViews = (function () {
             setAsFeatured: fd.get('setAsFeatured') === 'on',
             showTopBuyers: fd.get('showTopBuyers') === 'on'
           });
-          if (mySeq !== adminRenderSeq) return;
           UI.toast('Rifa actualizada.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
@@ -827,11 +833,10 @@ window.RifaAdminViews = (function () {
           e.preventDefault();
           const fd = new FormData(e.target);
           await RifaApi.call('admin.package.save', { orgId: org.org_id, raffleUid: rf.raffle_uid, ...Object.fromEntries(fd.entries()) });
-          if (mySeq !== adminRenderSeq) return;
           UI.toast('Paquete agregado.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
-        $body.querySelectorAll('.btn-del-pkg').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.package.delete', { orgId: org.org_id, packageId: b.dataset.id }); if (mySeq === adminRenderSeq) { renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); } }; });
+        $body.querySelectorAll('.btn-del-pkg').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.package.delete', { orgId: org.org_id, packageId: b.dataset.id }); renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); }; });
         document.getElementById('przAddForm').onsubmit = async (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -845,7 +850,7 @@ window.RifaAdminViews = (function () {
           UI.toast('Premio agregado.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
-        $body.querySelectorAll('.btn-del-prz').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.prize.delete', { orgId: org.org_id, prizeId: b.dataset.id }); if (mySeq === adminRenderSeq) { renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); } }; });
+        $body.querySelectorAll('.btn-del-prz').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.prize.delete', { orgId: org.org_id, prizeId: b.dataset.id }); renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); }; });
         document.getElementById('galAddForm').onsubmit = async (e) => {
           e.preventDefault();
           const f = document.getElementById('galFile').files[0];
@@ -856,7 +861,7 @@ window.RifaAdminViews = (function () {
           UI.toast('Foto agregada al carrusel.');
           renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
         };
-        $body.querySelectorAll('.btn-del-gal').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.gallery.delete', { orgId: org.org_id, mediaId: b.dataset.id }); if (mySeq === adminRenderSeq) { renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); } }; });
+        $body.querySelectorAll('.btn-del-gal').forEach((b) => { b.onclick = async () => { await RifaApi.call('admin.gallery.delete', { orgId: org.org_id, mediaId: b.dataset.id }); renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid); }; });
 
         const instForm = document.getElementById('instLockForm');
         if (instForm) {
@@ -903,9 +908,7 @@ window.RifaAdminViews = (function () {
               isPublic: fd.get('isPublic') === 'on'
             });
             UI.toast('Ganador verificado y registrado.');
-            if (mySeq === adminRenderSeq) {
-              renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
-            }
+            renderAdminPanel(UI, 'raffle-cfg', rf.raffle_uid);
           } catch (err) { UI.toast(err.message, true); }
         };
       }
