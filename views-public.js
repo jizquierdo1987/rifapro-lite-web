@@ -266,16 +266,53 @@ window.RifaPublicViews = (function () {
 
   /* ==================== 3. STOREFRONT WHITE-LABEL V3.2 ==================== */
 
-  async function renderStorefront(UI, ctx) {
-    UI.showSpinner();
+  async function renderStorefront(UI, ctx, preloadedData) {
+    const qs = new URLSearchParams(window.location.search);
+    const reqRaffleUid = qs.get('raffle') || '';
+    const swrKey = `rp_swr_v1_${ctx.orgSlug || ctx.domain || 'root'}_${reqRaffleUid || 'main'}`;
+    const startPath = window.location.pathname + window.location.search;
+
+    if (!preloadedData) {
+      let cachedRaw = null;
+      try { cachedRaw = localStorage.getItem(swrKey); } catch (_) {}
+      if (cachedRaw) {
+        try {
+          const parsed = JSON.parse(cachedRaw);
+          if (parsed && parsed.organization) {
+            renderStorefront(UI, ctx, parsed);
+            RifaApi.call('public.bootstrap', {
+              orgSlug: ctx.orgSlug,
+              domain: ctx.domain,
+              raffleUid: reqRaffleUid || undefined
+            }, { skipAuth: true }).then((fresh) => {
+              const freshRaw = JSON.stringify(fresh);
+              try { localStorage.setItem(swrKey, freshRaw); } catch (_) {}
+              const stillHere = (window.location.pathname + window.location.search) === startPath;
+              const activeEl = document.activeElement;
+              const typing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+              if (stillHere && !typing && freshRaw !== cachedRaw) {
+                const y = window.scrollY;
+                if (UI.clearTimers) UI.clearTimers();
+                renderStorefront(UI, ctx, fresh);
+                window.scrollTo(0, y);
+              }
+            }).catch(() => {});
+            return;
+          }
+        } catch (_) {}
+      }
+      UI.showSpinner();
+    }
+
     try {
-      const qs = new URLSearchParams(window.location.search);
-      const reqRaffleUid = qs.get('raffle') || '';
-      const data = await RifaApi.call('public.bootstrap', {
+      const data = preloadedData || await RifaApi.call('public.bootstrap', {
         orgSlug: ctx.orgSlug,
         domain: ctx.domain,
         raffleUid: reqRaffleUid || undefined
       }, { skipAuth: true });
+      if (!preloadedData) {
+        try { localStorage.setItem(swrKey, JSON.stringify(data)); } catch (_) {}
+      }
 
       const { organization: org, raffle, recentWinners = [], catalogRaffles = [] } = data;
       RifaApi.registerOrgShard(org.slug, org.api_shard_url);

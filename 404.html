@@ -166,6 +166,16 @@
     .instant-chip.has-evidence { cursor: pointer; transition: transform .15s ease; }
     .instant-chip.has-evidence:hover { transform: translateY(-2px); }
     .instant-chip-sub { font-size: .58rem; font-weight: 700; margin-top: 2px; opacity: .88; line-height: 1.1; }
+    #header-slot {
+      position: sticky;
+      top: 0;
+      z-index: 1040;
+      background: var(--brand-header, #07100b);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .28);
+    }
+    section[id], #paquetes, #como-funciona, #premios-instantaneos, #top-compradores {
+      scroll-margin-top: 84px;
+    }
   </style>
 </head>
 <body class="platform-shell">
@@ -218,13 +228,24 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
-  <script src="/config.js?v=3.2"></script>
-  <script src="/i18n.js?v=3.2"></script>
-  <script src="/ticket-card.js?v=3.2"></script>
-  <script src="/api.js?v=3.2"></script>
-  <script src="/mfa-ui.js?v=3.2"></script>
-  <script src="/views-public.js?v=3.2"></script>
-  <script src="/views-admin.js?v=3.2"></script>
-  <script src="/app.js?v=3.2"></script>
+  <script src="/config.js?v=3.3"></script>
+  <script src="/i18n.js?v=3.3"></script>
+  <script src="/ticket-card.js?v=3.3"></script>
+  <script src="/api.js?v=3.3"></script>
+  <script src="/mfa-ui.js?v=3.3"></script>
+  <script src="/views-public.js?v=3.3"></script>
+  <script src="/views-admin.js?v=3.3"></script>
+  <script src="/app.js?v=3.3"></script>
+
+  <script>
+    document.addEventListener('click', function (e) {
+      const link = e.target.closest('.navbar-collapse a');
+      if (!link) return;
+      const nav = link.closest('.navbar-collapse');
+      if (nav && nav.classList.contains('show') && window.bootstrap) {
+        window.bootstrap.Collapse.getOrCreateInstance(nav).hide();
+      }
+    });
+  </script>
 </body>
 </html>
