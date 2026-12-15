@@ -1,6 +1,58 @@
 window.RifaPublicViews = (function () {
   const I18n = window.RifaI18n;
 
+  const memBootCache = {};
+
+  function bootCacheKey(ctx, raffleUid) {
+    return `rp_swr_v1_${ctx.orgSlug || ctx.domain || 'root'}_${raffleUid || 'main'}`;
+  }
+
+  function readBootCache(ctx, raffleUid) {
+    const key = bootCacheKey(ctx, raffleUid);
+    if (memBootCache[key]) return memBootCache[key];
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.organization) {
+          memBootCache[key] = parsed;
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function writeBootCache(ctx, raffleUid, data) {
+    if (!data || !data.organization) return;
+    const keys = [bootCacheKey(ctx, raffleUid)];
+    if (data.raffle && data.raffle.raffle_uid) {
+      const byUid = bootCacheKey(ctx, data.raffle.raffle_uid);
+      if (!keys.includes(byUid)) keys.push(byUid);
+    }
+    const serialized = JSON.stringify(data);
+    keys.forEach((k) => {
+      memBootCache[k] = data;
+      try { localStorage.setItem(k, serialized); } catch (_) {}
+    });
+  }
+
+  async function getBootFast(UI, ctx, raffleUid) {
+    const cached = readBootCache(ctx, raffleUid);
+    if (cached) {
+      RifaApi.call('public.bootstrap', {
+        orgSlug: ctx.orgSlug, domain: ctx.domain, raffleUid: raffleUid || undefined
+      }, { skipAuth: true }).then((fresh) => writeBootCache(ctx, raffleUid, fresh)).catch(() => {});
+      return cached;
+    }
+    UI.showSpinner();
+    const fresh = await RifaApi.call('public.bootstrap', {
+      orgSlug: ctx.orgSlug, domain: ctx.domain, raffleUid: raffleUid || undefined
+    }, { skipAuth: true });
+    writeBootCache(ctx, raffleUid, fresh);
+    return fresh;
+  }
+
   function orgBase(slug, customDomain) {
     return customDomain ? '' : `/o/${encodeURIComponent(slug)}`;
   }
@@ -269,37 +321,32 @@ window.RifaPublicViews = (function () {
   async function renderStorefront(UI, ctx, preloadedData) {
     const qs = new URLSearchParams(window.location.search);
     const reqRaffleUid = qs.get('raffle') || '';
-    const swrKey = `rp_swr_v1_${ctx.orgSlug || ctx.domain || 'root'}_${reqRaffleUid || 'main'}`;
     const startPath = window.location.pathname + window.location.search;
 
     if (!preloadedData) {
-      let cachedRaw = null;
-      try { cachedRaw = localStorage.getItem(swrKey); } catch (_) {}
-      if (cachedRaw) {
-        try {
-          const parsed = JSON.parse(cachedRaw);
-          if (parsed && parsed.organization) {
-            renderStorefront(UI, ctx, parsed);
-            RifaApi.call('public.bootstrap', {
-              orgSlug: ctx.orgSlug,
-              domain: ctx.domain,
-              raffleUid: reqRaffleUid || undefined
-            }, { skipAuth: true }).then((fresh) => {
-              const freshRaw = JSON.stringify(fresh);
-              try { localStorage.setItem(swrKey, freshRaw); } catch (_) {}
-              const stillHere = (window.location.pathname + window.location.search) === startPath;
-              const activeEl = document.activeElement;
-              const typing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
-              if (stillHere && !typing && freshRaw !== cachedRaw) {
-                const y = window.scrollY;
-                if (UI.clearTimers) UI.clearTimers();
-                renderStorefront(UI, ctx, fresh);
-                window.scrollTo(0, y);
-              }
-            }).catch(() => {});
-            return;
+      const cachedObj = readBootCache(ctx, reqRaffleUid);
+      if (cachedObj) {
+        writeBootCache(ctx, reqRaffleUid, cachedObj);
+        const cachedRaw = JSON.stringify(cachedObj);
+        renderStorefront(UI, ctx, cachedObj);
+        RifaApi.call('public.bootstrap', {
+          orgSlug: ctx.orgSlug,
+          domain: ctx.domain,
+          raffleUid: reqRaffleUid || undefined
+        }, { skipAuth: true }).then((fresh) => {
+          writeBootCache(ctx, reqRaffleUid, fresh);
+          const freshRaw = JSON.stringify(fresh);
+          const stillHere = (window.location.pathname + window.location.search) === startPath;
+          const activeEl = document.activeElement;
+          const typing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+          if (stillHere && !typing && freshRaw !== cachedRaw) {
+            const y = window.scrollY;
+            if (UI.clearTimers) UI.clearTimers();
+            renderStorefront(UI, ctx, fresh);
+            window.scrollTo(0, y);
           }
-        } catch (_) {}
+        }).catch(() => {});
+        return;
       }
       UI.showSpinner();
     }
@@ -310,10 +357,7 @@ window.RifaPublicViews = (function () {
         domain: ctx.domain,
         raffleUid: reqRaffleUid || undefined
       }, { skipAuth: true });
-      if (!preloadedData) {
-        try { localStorage.setItem(swrKey, JSON.stringify(data)); } catch (_) {}
-      }
-
+      if (!preloadedData) writeBootCache(ctx, reqRaffleUid, data);
       const { organization: org, raffle, recentWinners = [], catalogRaffles = [] } = data;
       RifaApi.registerOrgShard(org.slug, org.api_shard_url);
       const { base, home } = publicNav(UI, org, ctx.customDomainMode);
@@ -1242,11 +1286,488 @@ window.RifaPublicViews = (function () {
 
   /* ==================== 5. PEDIDO + BOLETO DORADO + PNG + WHATSAPP ==================== */
 
+  /* ==================== 4. CHECKOUT WHITE-LABEL ÁGIL (V3.8) ==================== */
+
+  async function renderCheckout(UI, ctx) {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const reqRaffleUid = qs.get('raffle') || '';
+      const data = await getBootFast(UI, ctx, reqRaffleUid);
+
+      const { organization: org, raffle, paymentMethods } = data;
+      RifaApi.registerOrgShard(org.slug, org.api_shard_url);
+      const { base, home } = publicNav(UI, org, ctx.customDomainMode);
+      renderWaFloat(org, raffle);
+
+      const minTickets = Math.max(1, Number(raffle?.min_tickets || 1));
+      const remaining = Math.max(0, Number(raffle?.remainingTargetCapacity || 0));
+      if (!raffle || raffle.status !== 'active' || remaining < minTickets) {
+        UI.toast('Esta actividad no acepta nuevas compras.', true);
+        return UI.navigate(home);
+      }
+
+      const t = (k) => I18n.t(org, k);
+      const fmt = (v) => I18n.formatMoney(v, org.currency, org.country_code);
+      const country = I18n.getCountry(org.country_code);
+      const isPt = I18n.getLang(org) === 'pt';
+      const maxQty = Math.max(minTickets, Math.min(1000, remaining));
+      const availPkgs = (raffle.packages || []).filter((p) => Number(p.quantity) >= minTickets && Number(p.quantity) <= maxQty);
+
+      const reqPkgId = qs.get('packageId') || '';
+      const initPkg = availPkgs.find((p) => p.package_id === reqPkgId) || null;
+      const initQty = initPkg
+        ? Number(initPkg.quantity)
+        : Math.max(minTickets, Math.min(maxQty, Number(qs.get('quantity') || minTickets)));
+
+      const mode = raffle.assignment_mode || 'random_unique';
+      const allowManual = mode !== 'random_unique';
+      const requireManual = mode === 'selectable_unique';
+
+      const state = {
+        quantity: initQty,
+        packageId: initPkg ? initPkg.package_id : (availPkgs.find((p) => Number(p.quantity) === initQty)?.package_id || null),
+        allocation: requireManual ? 'manual' : 'automatic',
+        holdToken: sessionStorage.getItem(`hold_${raffle.raffle_uid}`) || '',
+        selectedNumbers: [],
+        holdExpiresAt: null,
+        gridFrom: Number(raffle.start_number || 0),
+        gridLimit: 100
+      };
+
+      const getPricing = () => {
+        const matched = state.packageId
+          ? availPkgs.find((p) => p.package_id === state.packageId && Number(p.quantity) === state.quantity)
+          : availPkgs.find((p) => Number(p.quantity) === state.quantity);
+        const subtotal = matched ? Number(matched.price) : state.quantity * Number(raffle.ticket_price);
+        const label = matched ? matched.name : `${state.quantity} ${state.quantity === 1 ? t('ticketSing') : t('ticketPlur')}`;
+        return { packageId: matched ? matched.package_id : null, subtotal, label };
+      };
+
+      const renderSelectedBankHtml = (pm) => {
+        if (!pm) return '';
+        const isPaypal = /paypal/i.test(`${pm.name || ''} ${pm.bank_name || ''} ${pm.payment_url || ''}`);
+        return `
+          <div class="bank-details mt-3">
+            ${pm.bank_name ? `<div><span>Banco / Entidad</span><strong>${UI.esc(pm.bank_name)}</strong></div>` : ''}
+            ${pm.account_type ? `<div><span>Tipo</span><strong>${UI.esc(pm.account_type)}</strong></div>` : ''}
+            ${pm.account_number ? `<div><span>Cuenta / Llave</span><strong>${UI.esc(pm.account_number)}<button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_number)}"><i class="bi bi-copy me-1"></i>Copiar</button></strong></div>` : ''}
+            ${pm.holder_name ? `<div><span>Titular</span><strong>${UI.esc(pm.holder_name)}</strong></div>` : ''}
+            ${pm.holder_id ? `<div><span>C.I. / RUC / ID</span><strong>${UI.esc(pm.holder_id)}<button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.holder_id)}"><i class="bi bi-copy me-1"></i>Copiar C.I.</button></strong></div>` : ''}
+            ${pm.account_email ? `<div><span>Correo${isPaypal ? ' PayPal' : ''}</span><strong>${UI.esc(pm.account_email)}<button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_email)}"><i class="bi bi-copy me-1"></i>Copiar</button></strong></div>` : ''}
+          </div>
+          ${pm.payment_url ? `<a class="btn btn-brand-primary rounded-pill px-4 mt-3" href="${UI.esc(pm.payment_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>${isPaypal ? 'Abrir PayPal' : (isPt ? 'Abrir link de pagamento' : 'Abrir enlace de pago')}</a>` : ''}
+          ${pm.qr_url ? `<div class="text-center mt-3"><img src="${UI.esc(pm.qr_url)}" alt="QR de pago" class="img-fluid rounded-4" style="max-width:190px" /></div>` : ''}`;
+      };
+
+      const initPrice = getPricing();
+
+      UI.$app.innerHTML = `
+        <main class="checkout-page py-4 py-lg-5">
+          <div class="container">
+            <div class="mb-4">
+              <a href="${home}?raffle=${encodeURIComponent(raffle.raffle_uid)}#paquetes" data-link class="back-link"><i class="bi bi-arrow-left"></i> ${t('backToPackages')}</a>
+              <h1 class="display-6 fw-bold mt-2 mb-1">${t('checkoutTitle')}</h1>
+              <p class="text-secondary mb-3">${t('checkoutSub')}</p>
+              <div class="ck-steps-bar">
+                <a class="ck-step-pill" href="#ck-step-1"><span class="ck-step-num">1</span><span>${isPt ? 'Bilhetes' : 'Boletos'}</span></a>
+                <a class="ck-step-pill" href="#ck-step-2"><span class="ck-step-num">2</span><span>${isPt ? 'Seus dados' : 'Tus datos'}</span></a>
+                <a class="ck-step-pill" href="#ck-step-3"><span class="ck-step-num">3</span><span>${isPt ? 'Pagamento' : 'Pago'}</span></a>
+              </div>
+            </div>
+
+            <div id="checkoutAlert" class="alert alert-danger d-none"></div>
+
+            <form id="checkoutForm">
+              <div class="row g-4 align-items-start">
+                <div class="col-lg-7">
+                  <section id="ck-step-1" class="panel-card p-4 p-lg-5 mb-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                      <div class="section-icon"><i class="bi bi-ticket-perforated"></i></div>
+                      <div>
+                        <span class="eyebrow">${isPt ? 'Passo 1' : 'Paso 1'} · ${UI.esc(raffle.title)}</span>
+                        <h2 class="h4 mb-0">${isPt ? 'Escolha seus bilhetes' : 'Elige tus boletos'}</h2>
+                      </div>
+                    </div>
+
+                    ${availPkgs.length ? `
+                      <div class="ck-pkg-grid mb-3" id="ckPkgGrid">
+                        ${availPkgs.map((p) => `
+                          <button type="button" class="ck-pkg-pill ${p.package_id === initPrice.packageId ? 'is-active' : ''}" data-pkg-id="${UI.esc(p.package_id)}" data-pkg-qty="${Number(p.quantity)}">
+                            <strong>×${Number(p.quantity)} ${Number(p.quantity) === 1 ? t('ticketSing') : t('ticketPlur')}</strong>
+                            <small>${fmt(p.price)}</small>
+                          </button>`).join('')}
+                      </div>` : ''}
+
+                    <div class="ck-qty-bar">
+                      <div>
+                        <div class="small text-secondary mb-2">${isPt ? 'Quantidade de bilhetes' : 'Cantidad de boletos'} (mín. ${minTickets} · máx. ${maxQty})</div>
+                        <div class="ck-qty-stepper">
+                          <button type="button" id="ckQtyMinus" aria-label="Restar">−</button>
+                          <input type="number" class="form-control" id="ckQtyInput" min="${minTickets}" max="${maxQty}" value="${state.quantity}" />
+                          <button type="button" id="ckQtyPlus" aria-label="Sumar">+</button>
+                        </div>
+                      </div>
+                      <div class="text-md-end">
+                        <div class="small text-secondary" id="ckQtyFormula">${state.quantity} × ${fmt(raffle.ticket_price)}</div>
+                        <div class="fs-3 fw-bold" style="color:var(--brand-primary)" id="ckQtySubtotal">${fmt(initPrice.subtotal)}</div>
+                      </div>
+                    </div>
+
+                    ${allowManual ? `
+                      <div class="border-top border-secondary-subtle mt-4 pt-4">
+                        <div class="small fw-bold mb-2">${t('yourNumbers')}</div>
+                        ${mode === 'mixed_unique' ? `
+                          <div class="ticket-allocation-choice mb-3">
+                            <label class="ticket-allocation-option"><input type="radio" name="allocationChoice" value="automatic" checked /><span><i class="bi bi-shuffle me-1"></i>${t('autoMode')}</span></label>
+                            <label class="ticket-allocation-option"><input type="radio" name="allocationChoice" value="manual" /><span><i class="bi bi-hand-index-thumb me-1"></i>${t('manualMode')}</span></label>
+                          </div>` : ''}
+                        <div id="manualTicketBox" class="${mode === 'mixed_unique' ? 'd-none' : ''}">
+                          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div><strong id="tkCount">0</strong> / <strong id="tkMaxCount">${state.quantity}</strong></div>
+                            <div class="small text-secondary"><i class="bi bi-hourglass-split me-1"></i><span id="tkCountdown">—</span></div>
+                          </div>
+                          <div class="ticket-selection-actions mb-3">
+                            <button class="btn btn-sm btn-outline-success rounded-pill" type="button" id="btnRandomFill"><i class="bi bi-shuffle me-1"></i>${t('randomFill')}</button>
+                            <button class="btn btn-sm btn-outline-secondary rounded-pill" type="button" id="btnClearHolds"><i class="bi bi-x-circle me-1"></i>${t('clearSel')}</button>
+                          </div>
+                          <div class="ticket-selector-toolbar mb-3">
+                            <button class="btn btn-sm btn-outline-secondary rounded-pill" type="button" id="tkPrev"><i class="bi bi-chevron-left"></i> ${t('prev')}</button>
+                            <div class="input-group ticket-search-group">
+                              <input class="form-control" id="tkJump" inputmode="numeric" placeholder="${t('searchNum')}" />
+                              <button class="btn btn-outline-secondary" type="button" id="tkJumpBtn">${t('go')}</button>
+                            </div>
+                            <button class="btn btn-sm btn-outline-secondary rounded-pill" type="button" id="tkNext">${t('next')} <i class="bi bi-chevron-right"></i></button>
+                          </div>
+                          <div id="tkGrid" class="ticket-selection-grid"></div>
+                          <div id="tkPills" class="ticket-selection-summary mt-3"></div>
+                        </div>
+                      </div>` : ''}
+                  </section>
+
+                  <section id="ck-step-2" class="panel-card p-4 p-lg-5 mb-4">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                      <div class="section-icon"><i class="bi bi-person-vcard"></i></div>
+                      <div>
+                        <span class="eyebrow">${isPt ? 'Passo 2' : 'Paso 2'}</span>
+                        <h2 class="h4 mb-0">${t('buyerData')}</h2>
+                      </div>
+                    </div>
+                    <div class="row g-3">
+                      <div class="col-md-6"><label class="form-label">${t('firstName')} *</label><input class="form-control form-control-lg" name="firstName" required minlength="2" /></div>
+                      <div class="col-md-6"><label class="form-label">${t('lastName')} *</label><input class="form-control form-control-lg" name="lastName" required minlength="2" /></div>
+                      <div class="col-md-6"><label class="form-label">${UI.esc(country.docLabel)} *</label><input class="form-control form-control-lg" name="idNumber" placeholder="${UI.esc(country.docPlaceholder)}" required /></div>
+                      <div class="col-md-6"><label class="form-label">${t('whatsapp')} (${UI.esc(org.phone_prefix || country.phonePrefix)}) *</label><input class="form-control form-control-lg" name="phone" placeholder="${UI.esc(org.phone_prefix || country.phonePrefix)}..." required /></div>
+                      <div class="col-12"><label class="form-label">${t('emailLabel')} *</label><input class="form-control form-control-lg" name="email" type="email" required /></div>
+                      <div class="col-md-6"><label class="form-label">${UI.esc(country.regionLabel)} *</label><input class="form-control form-control-lg" name="province" required /></div>
+                      <div class="col-md-6"><label class="form-label">${UI.esc(country.cityLabel)} *</label><input class="form-control form-control-lg" name="city" required /></div>
+                      <div class="col-12">
+                        <details>
+                          <summary class="small text-secondary" style="cursor:pointer">+ ${t('address')} (${isPt ? 'opcional' : 'opcional'})</summary>
+                          <input class="form-control mt-2" name="address" placeholder="${t('address')}" />
+                        </details>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section id="ck-step-3" class="panel-card p-4 p-lg-5">
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                      <div class="section-icon"><i class="bi bi-wallet2"></i></div>
+                      <div>
+                        <span class="eyebrow">${isPt ? 'Passo 3' : 'Paso 3'}</span>
+                        <h2 class="h4 mb-0">${t('paymentMethod')}</h2>
+                      </div>
+                    </div>
+                    <div class="vstack gap-2" id="pmOptions">
+                      ${paymentMethods.map((pm, idx) => `
+                        <label class="payment-option ${idx === 0 ? 'selected' : ''}" data-pm-card="${UI.esc(pm.method_id)}">
+                          <input type="radio" name="paymentMethodId" value="${UI.esc(pm.method_id)}" ${idx === 0 ? 'checked' : ''} />
+                          <span class="payment-radio"></span>
+                          <span class="payment-method-logo-placeholder"><i class="bi bi-${pm.type === 'wallet_qr' ? 'qr-code' : (pm.type === 'payment_link' ? 'link-45deg' : 'bank')}"></i></span>
+                          <span class="flex-grow-1">
+                            <strong>${UI.esc(pm.name)}</strong>
+                            ${pm.description ? `<small>${UI.esc(pm.description)}</small>` : ''}
+                            ${pm.bank_name ? `<small>${UI.esc(pm.bank_name)} ${pm.account_type ? '· ' + UI.esc(pm.account_type) : ''}</small>` : ''}
+                          </span>
+                          <i class="bi bi-check-circle-fill"></i>
+                        </label>`).join('')}
+                    </div>
+
+                    <div id="instantBankBox">${renderSelectedBankHtml(paymentMethods[0])}</div>
+
+                    <div class="ck-proof-dropzone mt-4">
+                      <h3 class="h6 fw-bold mb-1"><i class="bi bi-cloud-arrow-up me-1"></i>${t('instantProofTitle')}</h3>
+                      <p class="small text-secondary mb-3">${t('instantProofHint')}</p>
+                      <div class="row g-3">
+                        <div class="col-md-6">
+                          <label class="form-label small">${t('uploadRef')} / ID PayPal</label>
+                          <input class="form-control" name="proofReference" placeholder="Ej. 482910" />
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label small">${t('uploadFile')}</label>
+                          <input class="form-control" id="instantProofFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                        </div>
+                      </div>
+                      <div id="instantProofName" class="small mt-2 fw-semibold" style="color:var(--brand-primary)"></div>
+                    </div>
+                  </section>
+                </div>
+
+                <div class="col-lg-5">
+                  <aside class="panel-card order-summary p-4 p-lg-5 sticky-lg-top">
+                    <h2 class="h3 mb-4">${t('yourOrder')}</h2>
+                    <div class="summary-prize">
+                      <i class="bi bi-gift-fill"></i>
+                      <div><small>${UI.esc(org.name)}</small><strong>${UI.esc(raffle.title)}</strong></div>
+                    </div>
+                    <div class="summary-row mt-4"><span>${t('pkgLabel')}</span><strong id="ckSumPkg">${UI.esc(initPrice.label)}</strong></div>
+                    <div class="summary-row"><span>${t('qtyLabel')}</span><strong id="ckSumQty">${state.quantity}</strong></div>
+                    <div class="summary-row total"><span>${t('totalLabel')}</span><strong id="ckSumTotal">${fmt(initPrice.subtotal)}</strong></div>
+                    <div class="bank-preview mt-4" id="pmPreview">
+                      <small>${t('paymentMethod')}</small>
+                      <strong id="pmPrevName">${UI.esc(paymentMethods[0]?.name || '—')}</strong>
+                      <span id="pmPrevDetail">${UI.esc(paymentMethods[0]?.bank_name || paymentMethods[0]?.description || '')}</span>
+                    </div>
+                    <div class="form-check mt-4">
+                      <input class="form-check-input" type="checkbox" id="acceptTerms" required />
+                      <label class="form-check-label small" for="acceptTerms">
+                        ${t('termsText')}
+                        <a href="${base}/terminos" target="_blank" rel="noopener">Términos y Condiciones</a> ·
+                        <a href="${base}/privacidad" target="_blank" rel="noopener">Política de Privacidad</a>
+                      </label>
+                    </div>
+                    <button id="btnSubmitOrder" class="btn btn-success btn-lg w-100 rounded-pill mt-4" type="submit">
+                      <i class="bi bi-lock-fill me-1"></i> ${t('ctaReserve')}
+                    </button>
+                    <div class="secure-note mt-3">
+                      <i class="bi bi-shield-lock-fill"></i>
+                      <span>${isPt ? 'O comprovante é armazenado de forma privada e só pode ser visto pelo organizador.' : 'El comprobante se almacena de forma privada y solo puede verlo el organizador.'}</span>
+                    </div>
+                  </aside>
+                </div>
+              </div>
+            </form>
+          </div>
+        </main>`;
+
+      const syncQtyUI = (nextVal, explicitPkgId = null) => {
+        const clamped = Math.max(minTickets, Math.min(maxQty, Math.floor(Number(nextVal) || minTickets)));
+        state.quantity = clamped;
+        state.packageId = explicitPkgId || (availPkgs.find((p) => Number(p.quantity) === clamped)?.package_id || null);
+        const pr = getPricing();
+        document.getElementById('ckQtyInput').value = clamped;
+        document.getElementById('ckQtyFormula').textContent = `${clamped} × ${fmt(raffle.ticket_price)}`;
+        document.getElementById('ckQtySubtotal').textContent = fmt(pr.subtotal);
+        document.getElementById('ckSumPkg').textContent = pr.label;
+        document.getElementById('ckSumQty').textContent = String(clamped);
+        document.getElementById('ckSumTotal').textContent = fmt(pr.subtotal);
+        const $tkMax = document.getElementById('tkMaxCount');
+        if ($tkMax) $tkMax.textContent = String(clamped);
+        document.querySelectorAll('#ckPkgGrid .ck-pkg-pill').forEach((b) => {
+          b.classList.toggle('is-active', Boolean(pr.packageId && b.dataset.pkgId === pr.packageId));
+        });
+      };
+
+      document.getElementById('ckQtyMinus').onclick = () => syncQtyUI(state.quantity - 1);
+      document.getElementById('ckQtyPlus').onclick = () => syncQtyUI(state.quantity + 1);
+      document.getElementById('ckQtyInput').oninput = (e) => syncQtyUI(e.target.value);
+      document.querySelectorAll('#ckPkgGrid .ck-pkg-pill').forEach((btn) => {
+        btn.onclick = () => syncQtyUI(Number(btn.dataset.pkgQty), btn.dataset.pkgId);
+      });
+
+      const $bankBox = document.getElementById('instantBankBox');
+      $bankBox.onclick = (e) => {
+        const btn = e.target.closest('[data-copy]');
+        if (btn) UI.copyText(btn.dataset.copy, t('copied'));
+      };
+
+      document.getElementById('instantProofFile').onchange = (e) => {
+        const f = e.target.files[0];
+        document.getElementById('instantProofName').textContent = f ? `✓ Comprobante listo: ${f.name}` : '';
+      };
+
+      document.querySelectorAll('#pmOptions .payment-option').forEach((label) => {
+        label.onclick = () => {
+          document.querySelectorAll('#pmOptions .payment-option').forEach((l) => l.classList.remove('selected'));
+          label.classList.add('selected');
+          const pm = paymentMethods.find((m) => m.method_id === label.dataset.pmCard);
+          if (pm) {
+            document.getElementById('pmPrevName').textContent = pm.name;
+            document.getElementById('pmPrevDetail').textContent = pm.bank_name || pm.description || '';
+            $bankBox.innerHTML = renderSelectedBankHtml(pm);
+          }
+        };
+      });
+
+      if (allowManual) {
+        const $grid = document.getElementById('tkGrid');
+        const $pills = document.getElementById('tkPills');
+        const $count = document.getElementById('tkCount');
+        const $cd = document.getElementById('tkCountdown');
+
+        const paintPills = () => {
+          $count.textContent = String(state.selectedNumbers.length);
+          $pills.innerHTML = state.selectedNumbers.map((n) => `<span class="ticket-selection-chip">${String(n).padStart(raffle.number_width, '0')}</span>`).join('');
+        };
+
+        const runCountdown = () => {
+          UI.clearTimers();
+          if (!state.holdExpiresAt || !state.selectedNumbers.length) { $cd.textContent = '—'; return; }
+          UI.setTimer(() => {
+            const sec = Math.max(0, Math.floor((new Date(state.holdExpiresAt).getTime() - Date.now()) / 1000));
+            if (sec <= 0) {
+              UI.clearTimers();
+              state.selectedNumbers = [];
+              state.holdExpiresAt = null;
+              paintPills();
+              $cd.textContent = 'Expirado';
+              loadGrid();
+            } else {
+              $cd.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+            }
+          }, 1000);
+        };
+
+        const loadGrid = async () => {
+          $grid.innerHTML = '<div class="small text-secondary">Cargando…</div>';
+          const av = await RifaApi.call('public.tickets', {
+            orgSlug: org.slug, raffleUid: raffle.raffle_uid, from: state.gridFrom, limit: state.gridLimit, holdToken: state.holdToken || undefined
+          }, { skipAuth: true });
+          state.selectedNumbers = av.myHeldNumbers || [];
+          state.holdExpiresAt = av.myHoldExpiresAt || null;
+          paintPills();
+          runCountdown();
+          document.getElementById('tkPrev').disabled = state.gridFrom <= av.start;
+          document.getElementById('tkNext').disabled = !av.hasMore;
+
+          $grid.innerHTML = av.items.map((it) => {
+            const cls = it.s === 'mine' ? 'selected' : (it.s === '0' ? '' : (it.s === '1' ? 'held' : 'unavailable'));
+            const dis = it.s !== '0' && it.s !== 'mine' ? 'disabled' : '';
+            return `<button type="button" class="ticket-select-button ${cls}" data-num="${it.n}" ${dis}>${UI.esc(it.d)}</button>`;
+          }).join('');
+
+          $grid.querySelectorAll('.ticket-select-button:not(:disabled)').forEach((btn) => {
+            btn.onclick = async () => {
+              const num = Number(btn.dataset.num);
+              let next = [...state.selectedNumbers];
+              if (next.includes(num)) next = next.filter((x) => x !== num);
+              else {
+                if (next.length >= state.quantity) return UI.toast(`Máximo ${state.quantity} boleto(s) para este pedido.`, true);
+                next.push(num);
+              }
+              try {
+                const r = await RifaApi.call('public.hold.replace', {
+                  orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: next, holdToken: state.holdToken || undefined
+                }, { skipAuth: true });
+                state.holdToken = r.holdToken;
+                sessionStorage.setItem(`hold_${raffle.raffle_uid}`, r.holdToken);
+                loadGrid();
+              } catch (err) { UI.toast(err.message, true); }
+            };
+          });
+        };
+
+        document.querySelectorAll('input[name="allocationChoice"]').forEach((rad) => {
+          rad.onchange = () => {
+            state.allocation = rad.value;
+            document.getElementById('manualTicketBox').classList.toggle('d-none', rad.value !== 'manual');
+            if (rad.value === 'manual') loadGrid();
+          };
+        });
+
+        document.getElementById('tkPrev').onclick = () => { state.gridFrom = Math.max(Number(raffle.start_number || 0), state.gridFrom - state.gridLimit); loadGrid(); };
+        document.getElementById('tkNext').onclick = () => { state.gridFrom += state.gridLimit; loadGrid(); };
+        document.getElementById('tkJumpBtn').onclick = () => {
+          const n = Number(document.getElementById('tkJump').value);
+          if (!isNaN(n)) { state.gridFrom = Math.max(Number(raffle.start_number || 0), Math.floor(n / state.gridLimit) * state.gridLimit); loadGrid(); }
+        };
+        document.getElementById('btnRandomFill').onclick = async () => {
+          try {
+            const r = await RifaApi.call('public.hold.randomFill', {
+              orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: state.selectedNumbers, targetCount: state.quantity, holdToken: state.holdToken || undefined
+            }, { skipAuth: true });
+            state.holdToken = r.holdToken;
+            sessionStorage.setItem(`hold_${raffle.raffle_uid}`, r.holdToken);
+            loadGrid();
+          } catch (err) { UI.toast(err.message, true); }
+        };
+        document.getElementById('btnClearHolds').onclick = async () => {
+          if (state.holdToken) await RifaApi.call('public.hold.release', { orgSlug: org.slug, raffleUid: raffle.raffle_uid, holdToken: state.holdToken }, { skipAuth: true }).catch(() => {});
+          state.selectedNumbers = [];
+          loadGrid();
+        };
+
+        if (requireManual) loadGrid();
+      }
+
+      document.getElementById('checkoutForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const alertBox = document.getElementById('checkoutAlert');
+        alertBox.classList.add('d-none');
+        const useManual = allowManual && (requireManual || state.allocation === 'manual');
+        if (useManual && state.selectedNumbers.length !== state.quantity) {
+          alertBox.textContent = `Selecciona exactamente ${state.quantity} boleto(s) o cambia a modo automático.`;
+          alertBox.classList.remove('d-none');
+          return;
+        }
+        const btn = document.getElementById('btnSubmitOrder');
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${t('processing')}`;
+        try {
+          const fd = new FormData(e.target);
+          let proofObj = null;
+          const proofFile = document.getElementById('instantProofFile').files[0];
+          if (proofFile) {
+            const enc = await RifaApi.fileToOptimizedBase64(proofFile);
+            const rawRef = String(fd.get('proofReference') || '').trim();
+            proofObj = {
+              reference: rawRef.length >= 3 ? rawRef : ('CAPT-' + Date.now().toString().slice(-6)),
+              fileBase64: enc.fileBase64,
+              mimeType: enc.mimeType
+            };
+          }
+
+          const pr = getPricing();
+          const created = await RifaApi.call('public.order.create', {
+            orgSlug: org.slug,
+            raffleUid: raffle.raffle_uid,
+            packageId: pr.packageId,
+            quantity: state.quantity,
+            selectedTicketNumbers: useManual ? state.selectedNumbers : [],
+            ticketHoldToken: useManual ? (state.holdToken || null) : null,
+            paymentMethodId: fd.get('paymentMethodId'),
+            proof: proofObj,
+            customer: {
+              firstName: fd.get('firstName'), lastName: fd.get('lastName'),
+              idNumber: fd.get('idNumber'), phone: fd.get('phone'),
+              email: fd.get('email'), province: fd.get('province'),
+              city: fd.get('city'), address: fd.get('address') || ''
+            }
+          }, { skipAuth: true });
+
+          sessionStorage.removeItem(`hold_${raffle.raffle_uid}`);
+          if (created.proofUploaded) UI.toast('¡Pedido y comprobante recibidos correctamente!');
+          UI.navigate(`${base}/pedido/${encodeURIComponent(created.orderCode)}`);
+        } catch (err) {
+          alertBox.textContent = err.message;
+          alertBox.classList.remove('d-none');
+          btn.disabled = false;
+          btn.innerHTML = `<i class="bi bi-lock-fill me-1"></i> ${t('ctaReserve')}`;
+        }
+      };
+    } catch (err) {
+      UI.toast(err.message, true);
+      UI.navigate('/');
+    }
+  }
+
+
+  /* ==================== 5. PEDIDO + BOLETO DORADO + PNG + WHATSAPP ==================== */
+
   async function renderOrder(UI, ctx) {
     UI.showSpinner();
     try {
       const [boot, order] = await Promise.all([
-        RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true }),
+        getBootFast(UI, ctx, ''),
         RifaApi.call('public.order.get', { orgSlug: ctx.orgSlug, domain: ctx.domain, orderCode: ctx.orderCode }, { skipAuth: true })
       ]);
       const org = boot.organization;
@@ -1255,6 +1776,7 @@ window.RifaPublicViews = (function () {
 
       const t = (k) => I18n.t(org, k);
       const fmt = (v) => I18n.formatMoney(v, order.currency || org.currency, org.country_code);
+      const isPt = I18n.getLang(org) === 'pt';
       const stMap = {
         pending_payment: [t('stPending'), 'warning', 'clock-history'],
         payment_uploaded: [t('stUploaded'), 'info', 'hourglass-split'],
@@ -1264,6 +1786,7 @@ window.RifaPublicViews = (function () {
       };
       const [stTitle, stColor, stIcon] = stMap[order.status] || [order.status, 'secondary', 'info-circle'];
       const pm = order.paymentMethod;
+      const isPaypal = pm && /paypal/i.test(`${pm.name || ''} ${pm.bank_name || ''} ${pm.payment_url || ''}`);
       const waDigits = String(order.whatsapp || org.phone || '').replace(/\D/g, '');
       const waText = encodeURIComponent(`Hola ${org.name}, envío mi pedido ${order.order_code} (${order.quantity} boletos: ${order.ticket_numbers.join(', ')}) por ${fmt(order.subtotal)}.`);
       const waUrl = waDigits ? `https://wa.me/${waDigits}?text=${waText}` : '';
@@ -1326,12 +1849,12 @@ window.RifaPublicViews = (function () {
                     <div class="bank-details mt-4">
                       ${pm.bank_name ? `<div><span>Banco / Entidad</span><strong>${UI.esc(pm.bank_name)}</strong></div>` : ''}
                       ${pm.account_type ? `<div><span>Tipo</span><strong>${UI.esc(pm.account_type)}</strong></div>` : ''}
-                      ${pm.account_number ? `<div><span>Cuenta / Llave</span><strong>${UI.esc(pm.account_number)} <button type="button" class="btn btn-sm btn-outline-success ms-1 py-0 px-2" id="btnCopyAcc"><i class="bi bi-copy"></i></button></strong></div>` : ''}
+                      ${pm.account_number ? `<div><span>Cuenta / Llave</span><strong>${UI.esc(pm.account_number)}<button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_number)}"><i class="bi bi-copy me-1"></i>Copiar</button></strong></div>` : ''}
                       ${pm.holder_name ? `<div><span>Titular</span><strong>${UI.esc(pm.holder_name)}</strong></div>` : ''}
-                      ${pm.holder_id ? `<div><span>ID / RUC / CPF</span><strong>${UI.esc(pm.holder_id)}</strong></div>` : ''}
-                      ${pm.account_email ? `<div><span>Correo</span><strong>${UI.esc(pm.account_email)}</strong></div>` : ''}
+                      ${pm.holder_id ? `<div><span>C.I. / RUC / ID</span><strong>${UI.esc(pm.holder_id)}<button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.holder_id)}"><i class="bi bi-copy me-1"></i>Copiar C.I.</button></strong></div>` : ''}
+                      ${pm.account_email ? `<div><span>Correo${isPaypal ? ' PayPal' : ''}</span><strong>${UI.esc(pm.account_email)}<button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_email)}"><i class="bi bi-copy me-1"></i>Copiar</button></strong></div>` : ''}
                     </div>
-                    ${pm.payment_url ? `<a class="btn btn-success w-100 rounded-pill mt-3" href="${UI.esc(pm.payment_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir enlace de pago</a>` : ''}
+                    ${pm.payment_url ? `<a class="btn btn-success w-100 rounded-pill mt-3" href="${UI.esc(pm.payment_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>${isPaypal ? 'Abrir PayPal' : (isPt ? 'Abrir link de pagamento' : 'Abrir enlace de pago')}</a>` : ''}
                     ${pm.qr_url ? `<div class="text-center mt-3"><img src="${UI.esc(pm.qr_url)}" alt="QR" class="img-fluid rounded-4" style="max-width:220px" /></div>` : ''}
                   ` : ''}
 
@@ -1348,8 +1871,9 @@ window.RifaPublicViews = (function () {
         </main>`;
 
       document.getElementById('btnCopyTickets').onclick = () => UI.copyText(order.ticket_numbers.join(', '), t('copied'));
-      const btnAcc = document.getElementById('btnCopyAcc');
-      if (btnAcc && pm?.account_number) btnAcc.onclick = () => UI.copyText(pm.account_number, t('copied'));
+      document.querySelectorAll('.order-sidebar [data-copy]').forEach((b) => {
+        b.onclick = () => UI.copyText(b.dataset.copy, t('copied'));
+      });
 
       const btnDl = document.getElementById('btnDownloadTicket');
       if (btnDl && window.RifaTicketCard) {
@@ -1410,8 +1934,7 @@ window.RifaPublicViews = (function () {
   /* ==================== 6. CONSULTA PROTEGIDA Y HISTORIAL ==================== */
 
   async function renderLookup(UI, ctx) {
-    UI.showSpinner();
-    const boot = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
+    const boot = await getBootFast(UI, ctx, '');
     const org = boot.organization;
     publicNav(UI, org, ctx.customDomainMode);
     renderWaFloat(org, boot.raffle);
@@ -1520,9 +2043,8 @@ window.RifaPublicViews = (function () {
   /* ==================== 7. PÁGINAS LEGALES WHITE-LABEL ==================== */
 
   async function renderLegal(UI, ctx) {
-    UI.showSpinner();
     try {
-      const boot = await RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true });
+      const boot = await getBootFast(UI, ctx, '');
       const org = boot.organization;
       const { base, home } = publicNav(UI, org, ctx.customDomainMode);
       renderWaFloat(org, boot.raffle);

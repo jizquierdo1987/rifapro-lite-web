@@ -2467,3 +2467,124 @@ html[data-platform-theme="light"] body.platform-shell code {
   padding: .1rem .35rem;
   border-radius: .35rem;
 }
+
+/* =========================================================
+   V3.8 — CHECKOUT ÁGIL (PASOS 1-2-3, STEPPER Y COPIAR)
+   ========================================================= */
+.ck-steps-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem;
+}
+.ck-step-pill {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .8rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--brand-surface-contrast, #fff) 14%, transparent 86%);
+  background: var(--brand-surface, #132019);
+  color: var(--brand-surface-contrast, #fff) !important;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: .9rem;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.ck-step-pill:hover {
+  border-color: var(--brand-primary, #28d17c);
+  transform: translateY(-1px);
+}
+.ck-step-num {
+  width: 1.7rem;
+  height: 1.7rem;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--brand-primary, #28d17c);
+  color: var(--brand-primary-contrast, #08110c);
+  font-size: .78rem;
+  font-weight: 900;
+}
+.ck-pkg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: .6rem;
+}
+.ck-pkg-pill {
+  appearance: none;
+  padding: .75rem .65rem;
+  border-radius: .95rem;
+  border: 1px solid color-mix(in srgb, var(--brand-surface-contrast, #fff) 18%, transparent 82%);
+  background: color-mix(in srgb, var(--brand-surface, #132019) 92%, var(--brand-background, #08110c) 8%);
+  color: var(--brand-surface-contrast, #fff);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+}
+.ck-pkg-pill strong { display: block; font-size: .95rem; font-weight: 800; }
+.ck-pkg-pill small { display: block; font-size: .76rem; opacity: .72; margin-top: .15rem; }
+.ck-pkg-pill:hover { border-color: var(--brand-primary, #28d17c); transform: translateY(-1px); }
+.ck-pkg-pill.is-active {
+  border-color: var(--brand-primary, #28d17c);
+  background: color-mix(in srgb, var(--brand-primary, #28d17c) 16%, var(--brand-surface, #132019) 84%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary, #28d17c) 22%, transparent 78%);
+}
+.ck-qty-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.15rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--brand-surface-contrast, #fff) 14%, transparent 86%);
+  background: color-mix(in srgb, var(--brand-background, #08110c) 45%, var(--brand-surface, #132019) 55%);
+}
+.ck-qty-stepper {
+  display: inline-grid;
+  grid-template-columns: 2.65rem 5.4rem 2.65rem;
+  align-items: center;
+  gap: .45rem;
+}
+.ck-qty-stepper button {
+  width: 2.65rem;
+  height: 2.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 45%, transparent 55%);
+  background: color-mix(in srgb, var(--brand-primary, #28d17c) 14%, transparent 86%);
+  color: var(--brand-primary, #28d17c);
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.ck-qty-stepper input {
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 900;
+  height: 2.65rem;
+}
+.ck-proof-dropzone {
+  padding: 1rem 1.1rem;
+  border-radius: 1rem;
+  border: 1.5px dashed color-mix(in srgb, var(--brand-primary, #28d17c) 45%, transparent 55%);
+  background: color-mix(in srgb, var(--brand-primary, #28d17c) 6%, var(--brand-surface, #132019) 94%);
+}
+.btn-copy-inline {
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 55%, transparent 45%);
+  background: color-mix(in srgb, var(--brand-primary, #28d17c) 12%, transparent 88%);
+  color: var(--brand-primary, #28d17c);
+  border-radius: 999px;
+  padding: .12rem .55rem;
+  font-size: .74rem;
+  font-weight: 700;
+  margin-left: .4rem;
+  vertical-align: middle;
+}
+.btn-copy-inline:hover {
+  background: var(--brand-primary, #28d17c);
+  color: var(--brand-primary-contrast, #08110c);
+}
+@media (max-width: 575.98px) {
+  .ck-steps-bar { grid-template-columns: 1fr; }
+}

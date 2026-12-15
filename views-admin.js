@@ -529,6 +529,7 @@ window.RifaAdminViews = (function () {
             }[o.status] || ['secondary', o.status];
             const waPhone = String(o.customer.phone || '').replace(/\D/g, '');
             const rTitle = (raffleMap[o.raffle_uid] && raffleMap[o.raffle_uid].title) || o.raffle_uid;
+            const dupOrders = Array.isArray(o.duplicate_ref_orders) ? o.duplicate_ref_orders : [];
             const confirmMsg = encodeURIComponent(
               isPt
                 ? `Olá ${o.customer.name}, seu pagamento do pedido ${o.order_code} (${rTitle}) foi APROVADO! Seus números confirmados: ${o.tickets.join(', ')}. Boa sorte!`
@@ -542,7 +543,11 @@ window.RifaAdminViews = (function () {
                 <td><strong>${o.quantity}</strong><small class="d-block text-secondary ticket-cell">${UI.esc(o.tickets.join(', '))}</small></td>
                 <td class="fw-bold">${fmt(o.subtotal, o.currency)}</td>
                 <td><span class="badge text-bg-${badge[0]}">${badge[1]}</span></td>
-                <td><span class="d-block small">${UI.esc(o.payment_ref || 'Sin ref.')}</span>${o.has_proof ? `<button class="btn btn-link btn-sm p-0 btn-proof" data-code="${UI.esc(o.order_code)}">Ver comprobante</button>` : ''}</td>
+                <td>
+                  <span class="d-block small">${UI.esc(o.payment_ref || 'Sin ref.')}</span>
+                  ${dupOrders.length ? `<span class="badge text-bg-danger mt-1 d-inline-block" title="Misma referencia en: ${UI.esc(dupOrders.join(', '))}"><i class="bi bi-exclamation-triangle-fill me-1"></i>Ref. repetida (${UI.esc(dupOrders.slice(0, 2).join(', '))})</span>` : ''}
+                  ${o.has_proof ? `<button class="btn btn-link btn-sm p-0 d-block btn-proof" data-code="${UI.esc(o.order_code)}">Ver comprobante</button>` : ''}
+                </td>
                 <td class="text-end">
                   ${canOperate && ['pending_payment', 'payment_uploaded'].includes(o.status) ? `
                     <div class="btn-group btn-group-sm">
@@ -557,7 +562,12 @@ window.RifaAdminViews = (function () {
           $tbody.querySelectorAll('.btn-proof').forEach((b) => { b.onclick = () => openProofModal(b.dataset.code); });
           $tbody.querySelectorAll('.btn-ord-act').forEach((b) => {
             b.onclick = async () => {
-              if (!confirm(`¿Confirmas ${b.dataset.dec === 'approve' ? 'APROBAR' : 'CANCELAR'} el pedido ${b.dataset.code}?`)) return;
+              const ordObj = dash.orders.find((x) => x.order_code === b.dataset.code);
+              const dupList = (ordObj && Array.isArray(ordObj.duplicate_ref_orders)) ? ordObj.duplicate_ref_orders : [];
+              const warnDup = (b.dataset.dec === 'approve' && dupList.length)
+                ? `⚠️ ALERTA: El comprobante "${ordObj.payment_ref}" ya fue usado en otro pedido (${dupList.join(', ')}).\n\n`
+                : '';
+              if (!confirm(`${warnDup}¿Confirmas ${b.dataset.dec === 'approve' ? 'APROBAR' : 'CANCELAR'} el pedido ${b.dataset.code}?`)) return;
               b.disabled = true;
               try {
                 const dec = b.dataset.dec;
@@ -1068,6 +1078,7 @@ window.RifaAdminViews = (function () {
       }
 
       /* ---- TAB 3: MÉTODOS DE PAGO ---- */
+      /* ---- TAB 3: MÉTODOS DE PAGO ---- */
       if (activeTab === 'payments' && canAdmin) {
         let methods = [];
         if (dash.raffles.length) {
@@ -1087,51 +1098,92 @@ window.RifaAdminViews = (function () {
                       <div>
                         <strong>${UI.esc(m.name)}</strong> <span class="badge text-bg-secondary ms-1">${UI.esc(m.type)}</span>
                         <div class="small text-secondary">${UI.esc([m.bank_name, m.account_type, m.account_number].filter(Boolean).join(' · '))}</div>
-                        <div class="small text-secondary">${UI.esc([m.holder_name, m.holder_id].filter(Boolean).join(' · '))}</div>
+                        <div class="small text-secondary">${UI.esc([m.holder_name, m.holder_id ? 'ID: ' + m.holder_id : '', m.account_email].filter(Boolean).join(' · '))}</div>
                         ${m.payment_url ? `<a class="small" href="${UI.esc(m.payment_url)}" target="_blank" rel="noopener">${UI.esc(m.payment_url)}</a>` : ''}
                       </div>
-                      <button class="btn btn-sm btn-outline-danger rounded-pill btn-del-pm" data-id="${UI.esc(m.method_id)}"><i class="bi bi-trash"></i></button>
+                      <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-info rounded-pill btn-edit-pm" data-id="${UI.esc(m.method_id)}" title="Editar"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger rounded-pill btn-del-pm" data-id="${UI.esc(m.method_id)}" title="Eliminar"><i class="bi bi-trash"></i></button>
+                      </div>
                     </div>`).join('') || '<p class="text-secondary">Aún no hay métodos configurados.</p>'}
                 </div>
               </section>
             </div>
             <div class="col-xl-5">
               <section class="panel-card p-4">
-                <h2 class="h4 mb-3">Agregar cuenta / PIX / enlace de tarjeta</h2>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h2 class="h4 mb-0" id="pmFormTitle">Agregar cuenta / PayPal / QR</h2>
+                  <button class="btn btn-sm btn-outline-secondary rounded-pill d-none" id="btnCancelPmEdit" type="button">Cancelar</button>
+                </div>
                 <form id="pmAddForm" class="row g-2">
+                  <input type="hidden" name="methodId" id="pmEditId" value="" />
                   <div class="col-md-6"><label class="form-label small">Tipo</label>
                     <select class="form-select form-select-sm" name="type">
                       <option value="bank_transfer">Transferencia bancaria</option>
-                      <option value="wallet_qr">Billetera / PIX / Nequi / Yape (QR)</option>
-                      <option value="payment_link">Enlace de tarjeta (Wompi / PayPhone / Bold / PayPal.me)</option>
+                      <option value="wallet_qr">Billetera / DeUna / PIX / Yape (QR)</option>
+                      <option value="payment_link">PayPal / Tarjeta / Link de pago</option>
                     </select>
                   </div>
-                  <div class="col-md-6"><label class="form-label small">Nombre visible *</label><input class="form-control form-control-sm" name="name" placeholder="Ej. Nequi / Bancolombia / Tarjeta" required /></div>
-                  <div class="col-md-6"><label class="form-label small">Banco / Plataforma</label><input class="form-control form-control-sm" name="bankName" placeholder="Bancolombia / Nequi / Nubank" /></div>
-                  <div class="col-md-6"><label class="form-label small">Tipo de cuenta / Llave</label><input class="form-control form-control-sm" name="accountType" placeholder="Ahorros / Celular / Chave PIX" /></div>
+                  <div class="col-md-6"><label class="form-label small">Nombre visible *</label><input class="form-control form-control-sm" name="name" placeholder="Ej. Banco Pichincha / PayPal" required /></div>
+                  <div class="col-12"><label class="form-label small">Descripción corta (opcional)</label><input class="form-control form-control-sm" name="description" placeholder="Ej. Transferencia o pago internacional" /></div>
+                  <div class="col-md-6"><label class="form-label small">Banco / Plataforma</label><input class="form-control form-control-sm" name="bankName" placeholder="Banco Pichincha / PayPal" /></div>
+                  <div class="col-md-6"><label class="form-label small">Tipo de cuenta / Llave</label><input class="form-control form-control-sm" name="accountType" placeholder="Ahorros / Corriente / Chave PIX" /></div>
                   <div class="col-12"><label class="form-label small">Número de cuenta o llave</label><input class="form-control form-control-sm" name="accountNumber" /></div>
                   <div class="col-md-7"><label class="form-label small">Titular</label><input class="form-control form-control-sm" name="holderName" /></div>
-                  <div class="col-md-5"><label class="form-label small">ID / NIT / CPF</label><input class="form-control form-control-sm" name="holderId" /></div>
-                  <div class="col-12"><label class="form-label small">URL enlace de pago (opcional)</label><input class="form-control form-control-sm" name="paymentUrl" placeholder="https://..." /></div>
+                  <div class="col-md-5"><label class="form-label small">C.I. / RUC / NIT / CPF</label><input class="form-control form-control-sm" name="holderId" /></div>
+                  <div class="col-12"><label class="form-label small">Correo de cuenta / PayPal (opcional)</label><input class="form-control form-control-sm" name="accountEmail" type="email" placeholder="pagos@tudominio.com" /></div>
+                  <div class="col-12"><label class="form-label small">URL enlace de pago (PayPal.me / PayPhone / Wompi)</label><input class="form-control form-control-sm" name="paymentUrl" placeholder="https://paypal.me/..." /></div>
                   <div class="col-12"><label class="form-label small">Imagen QR (opcional)</label><input class="form-control form-control-sm" id="pmQrFile" type="file" accept="image/*" /></div>
-                  <div class="col-12 mt-3"><button class="btn btn-success rounded-pill w-100" type="submit">Guardar método de pago</button></div>
+                  <div class="col-12 mt-3"><button class="btn btn-success rounded-pill w-100" id="btnSavePm" type="submit">Guardar método de pago</button></div>
                 </form>
               </section>
             </div>
           </div>`;
 
+        const pmForm = document.getElementById('pmAddForm');
+        const btnCancelEdit = document.getElementById('btnCancelPmEdit');
+        const resetPmForm = () => {
+          pmForm.reset();
+          document.getElementById('pmEditId').value = '';
+          document.getElementById('pmFormTitle').textContent = 'Agregar cuenta / PayPal / QR';
+          document.getElementById('btnSavePm').textContent = 'Guardar método de pago';
+          btnCancelEdit.classList.add('d-none');
+        };
+        btnCancelEdit.onclick = resetPmForm;
+
+        $body.querySelectorAll('.btn-edit-pm').forEach((b) => {
+          b.onclick = () => {
+            const m = methods.find((x) => x.method_id === b.dataset.id);
+            if (!m) return;
+            document.getElementById('pmEditId').value = m.method_id;
+            pmForm.type.value = m.type || 'bank_transfer';
+            pmForm.name.value = m.name || '';
+            pmForm.description.value = m.description || '';
+            pmForm.bankName.value = m.bank_name || '';
+            pmForm.accountType.value = m.account_type || '';
+            pmForm.accountNumber.value = m.account_number || '';
+            pmForm.holderName.value = m.holder_name || '';
+            pmForm.holderId.value = m.holder_id || '';
+            pmForm.accountEmail.value = m.account_email || '';
+            pmForm.paymentUrl.value = m.payment_url || '';
+            document.getElementById('pmFormTitle').textContent = 'Editar método de pago';
+            document.getElementById('btnSavePm').textContent = 'Actualizar método de pago';
+            btnCancelEdit.classList.remove('d-none');
+            pmForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          };
+        });
+
         $body.querySelectorAll('.btn-del-pm').forEach((b) => {
           b.onclick = async () => {
             if (!confirm('¿Eliminar este método de pago?')) return;
             await RifaApi.call('admin.payment.delete', { orgId: org.org_id, methodId: b.dataset.id });
-            if (mySeq === adminRenderSeq) {
-              renderAdminPanel(UI, 'payments');
-            }
+            if (mySeq === adminRenderSeq) renderAdminPanel(UI, 'payments');
           };
         });
-        document.getElementById('pmAddForm').onsubmit = async (e) => {
+
+        pmForm.onsubmit = async (e) => {
           e.preventDefault();
-          const fd = new FormData(e.target);
+          const fd = new FormData(pmForm);
           let qrFileId = '';
           const f = document.getElementById('pmQrFile').files[0];
           if (f) {
@@ -1139,10 +1191,8 @@ window.RifaAdminViews = (function () {
             qrFileId = (await RifaApi.call('admin.media.upload', { orgId: org.org_id, category: 'payment-qr', ...enc })).fileId;
           }
           await RifaApi.call('admin.payment.save', { orgId: org.org_id, ...Object.fromEntries(fd.entries()), qrFileId });
-          UI.toast('Método de pago guardado.');
-          if (mySeq === adminRenderSeq) {
-            renderAdminPanel(UI, 'payments');
-          }
+          UI.toast(fd.get('methodId') ? 'Método de pago actualizado.' : 'Método de pago guardado.');
+          if (mySeq === adminRenderSeq) renderAdminPanel(UI, 'payments');
         };
       }
 
