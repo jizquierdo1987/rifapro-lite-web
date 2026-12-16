@@ -2588,3 +2588,49 @@ html[data-platform-theme="light"] body.platform-shell code {
 @media (max-width: 575.98px) {
   .ck-steps-bar { grid-template-columns: 1fr; }
 }
+
+/* =========================================================
+   V4.0 — APORTES DIRECTOS Y MURO DE RESEÑAS INSTITUCIONAL
+   ========================================================= */
+.contrib-card,
+.contrib-review-item {
+  border-radius: 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--brand-surface-contrast, #fff) 14%, transparent 86%);
+  background: linear-gradient(145deg, var(--brand-surface, #132019), color-mix(in srgb, var(--brand-surface, #132019) 90%, var(--brand-secondary, #0b0f0d) 10%));
+  color: var(--brand-surface-contrast, #fff);
+}
+.contrib-review-item {
+  padding: 1.1rem 1.25rem;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--brand-background-contrast, #fff) 8%, transparent 92%);
+}
+.contrib-amount-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .32rem .75rem;
+  border-radius: 999px;
+  background: var(--brand-primary, #28d17c);
+  color: var(--brand-primary-contrast, #08110c);
+  font-size: .8rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.contrib-quote {
+  margin: .65rem 0 0;
+  font-style: italic;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--brand-surface-contrast, #fff) 88%, transparent 12%);
+}
+.contrib-wall-list {
+  display: grid;
+  gap: .85rem;
+  max-height: 580px;
+  overflow-y: auto;
+  padding-right: .25rem;
+}
+.contrib-bank-mini {
+  padding: .85rem 1rem;
+  border-radius: .9rem;
+  border: 1px solid color-mix(in srgb, var(--brand-primary, #28d17c) 32%, transparent 68%);
+  background: color-mix(in srgb, var(--brand-primary, #28d17c) 8%, var(--brand-surface, #132019) 92%);
+  font-size: .85rem;
+}

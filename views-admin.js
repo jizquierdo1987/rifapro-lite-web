@@ -379,6 +379,7 @@ window.RifaAdminViews = (function () {
               ${canAdmin ? `<button class="btn ${activeTab === 'payments' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="payments"><i class="bi bi-wallet2 me-1"></i>Métodos de pago</button>` : ''}
               ${canAdmin ? `<button class="btn ${activeTab === 'org' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="org"><i class="bi bi-palette2 me-1"></i>Organización y marca</button>` : ''}
               ${canAdmin ? `<button class="btn ${activeTab === 'team' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="team"><i class="bi bi-people me-1"></i>Equipo</button>` : ''}
+              ${canOperate ? `<button class="btn ${activeTab === 'contributions' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="contributions"><i class="bi bi-heart me-1"></i>Aportes</button>` : ''}
             </div>
 
             <div id="adminBody"></div>
@@ -1255,6 +1256,14 @@ window.RifaAdminViews = (function () {
                     <div class="col-md-4"><label class="form-label small">Sitio web oficial</label><input class="form-control" name="legal_website" value="${UI.esc(pp.legal_website || '')}" placeholder="tudominio.com" /></div>
                     <div class="col-md-2"><label class="form-label small">Edad mín.</label><input class="form-control" name="legal_min_age" type="number" min="13" max="25" value="${Number(pp.legal_min_age || 18)}" /></div>
                     <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="show_meta_disclaimer" ${pp.show_meta_disclaimer !== false ? 'checked' : ''} /><span class="form-check-label small">Mostrar aviso legal de Meta / Instagram / WhatsApp (+18) en el pie de página</span></label></div>
+                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Modo Institucional · Aportes Directos y Muro de Reseñas</div></div>
+                    <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="contributions_enabled" ${pp.contributions_enabled ? 'checked' : ''} /><span class="form-check-label small fw-semibold">Activar sección de Aportes Directos y Muro de Reseñas en la tienda</span></label></div>
+                    <div class="col-md-6"><label class="form-label small">Título de la sección</label><input class="form-control" name="contributions_title" value="${UI.esc(pp.contributions_title || '')}" placeholder="Aporte Directo y Reseña Institucional" /></div>
+                    <div class="col-md-6"><label class="form-label small">Etiqueta de afiliación (opcional)</label><input class="form-control" name="contributions_affiliation_label" value="${UI.esc(pp.contributions_affiliation_label || '')}" placeholder="Ej. Promoción / Curso / Empresa" /></div>
+                    <div class="col-12"><label class="form-label small">Descripción corta</label><input class="form-control" name="contributions_subtitle" value="${UI.esc(pp.contributions_subtitle || '')}" placeholder="Realiza tu donación mediante transferencia o PayPal y deja tu reseña pública." /></div>
+                    <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="contributions_show_amounts" ${pp.contributions_show_amounts !== false ? 'checked' : ''} /><span class="form-check-label small">Mostrar el monto de cada aporte y el total recaudado en el muro público</span></label></div>
+                    <div class="col-md-7"><label class="form-label small">URL Portal Institucional externo (opcional, enlace en cabecera)</label><input class="form-control" name="portal_url" value="${UI.esc(pp.portal_url || '')}" placeholder="https://tuinstitucion.org" /></div>
+                    <div class="col-md-5"><label class="form-label small">Texto del enlace al portal</label><input class="form-control" name="portal_label" value="${UI.esc(pp.portal_label || '')}" placeholder="Portal Institucional" /></div>
                   </div>
                   <button class="btn btn-success rounded-pill px-4 mt-4" type="submit"><i class="bi bi-save me-1"></i>Guardar marca</button>
                 </section>
@@ -1372,7 +1381,14 @@ window.RifaAdminViews = (function () {
             legal_address: fd.get('legal_address') || '',
             legal_website: fd.get('legal_website') || '',
             legal_min_age: Number(fd.get('legal_min_age') || 18),
-            show_meta_disclaimer: fd.get('show_meta_disclaimer') === 'on'
+            show_meta_disclaimer: fd.get('show_meta_disclaimer') === 'on',
+            portal_url: fd.get('portal_url') || '',
+            portal_label: fd.get('portal_label') || '',
+            contributions_enabled: fd.get('contributions_enabled') === 'on',
+            contributions_title: fd.get('contributions_title') || '',
+            contributions_subtitle: fd.get('contributions_subtitle') || '',
+            contributions_affiliation_label: fd.get('contributions_affiliation_label') || '',
+            contributions_show_amounts: fd.get('contributions_show_amounts') === 'on'
           };
           await RifaApi.call('admin.org.update', {
             orgId: org.org_id, name: fd.get('name'), phone: fd.get('phone'),
@@ -1474,6 +1490,81 @@ window.RifaAdminViews = (function () {
             renderAdminPanel(UI, 'team');
           };
         }
+      }
+      /* ---- TAB 6: APORTES DIRECTOS Y RESEÑAS ---- */
+      if (activeTab === 'contributions' && canOperate) {
+        const res = await RifaApi.call('admin.contributions.list', { orgId: org.org_id });
+        if (mySeq !== adminRenderSeq) return;
+        const items = res.items || [];
+        const st = res.stats || { pending: 0, approved: 0, totalApproved: 0 };
+
+        $body.innerHTML = `
+          <div class="row g-3 mb-4">
+            <div class="col-sm-4"><div class="metric-card admin-metric"><span class="metric-value text-warning">${st.pending}</span><span class="metric-label">Pendientes por revisar</span></div></div>
+            <div class="col-sm-4"><div class="metric-card admin-metric"><span class="metric-value text-success">${st.approved}</span><span class="metric-label">Publicados en el muro</span></div></div>
+            <div class="col-sm-4"><div class="metric-card admin-metric"><span class="metric-value">${fmt(st.totalApproved)}</span><span class="metric-label">Total aportes aprobados</span></div></div>
+          </div>
+
+          <section class="panel-card overflow-hidden">
+            <div class="p-4 border-bottom border-secondary-subtle d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div>
+                <h2 class="h4 mb-1">Aportes directos y reseñas (${items.length})</h2>
+                <p class="text-secondary small mb-0">Verifica el comprobante antes de aprobar y publicar en la tienda.</p>
+              </div>
+              <button id="btnRefreshContrib" class="btn btn-outline-success btn-sm rounded-pill" type="button"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-dark table-hover align-middle admin-table mb-0">
+                <thead><tr><th>Fecha</th><th>Aportante</th><th>Monto / Pago</th><th>Reseña</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+                <tbody>
+                  ${items.length ? items.map((c) => {
+                    const bMap = { pending: ['warning', 'Pendiente'], approved: ['success', 'Publicado'], rejected: ['danger', 'Oculto'] };
+                    const badge = bMap[c.status] || ['secondary', c.status];
+                    return `
+                      <tr>
+                        <td class="small text-secondary">${UI.esc(String(c.created_at || '').slice(0, 16).replace('T', ' '))}</td>
+                        <td><strong>${UI.esc(c.donor_name)}</strong>${c.affiliation ? `<small class="d-block text-secondary">${UI.esc(c.affiliation)}</small>` : ''}</td>
+                        <td>
+                          <strong>${fmt(c.amount, c.currency)}</strong>
+                          <small class="d-block text-secondary">${UI.esc([c.payment_method_name, c.payment_ref].filter(Boolean).join(' · ') || 'Sin ref.')}</small>
+                          ${c.has_proof ? `<button class="btn btn-link btn-sm p-0 btn-c-proof" data-id="${UI.esc(c.contribution_id)}">Ver comprobante</button>` : ''}
+                        </td>
+                        <td class="small" style="max-width:20rem;white-space:normal">${UI.esc(c.message)}</td>
+                        <td><span class="badge text-bg-${badge[0]}">${badge[1]}</span></td>
+                        <td class="text-end">
+                          <div class="btn-group btn-group-sm">
+                            ${c.status !== 'approved' ? `<button class="btn btn-success btn-c-rev" data-id="${UI.esc(c.contribution_id)}" data-dec="approve"><i class="bi bi-check-lg me-1"></i>Aprobar</button>` : ''}
+                            ${c.status !== 'rejected' ? `<button class="btn btn-outline-danger btn-c-rev" data-id="${UI.esc(c.contribution_id)}" data-dec="reject" title="Ocultar / Rechazar"><i class="bi bi-eye-slash"></i></button>` : ''}
+                          </div>
+                        </td>
+                      </tr>`;
+                  }).join('') : '<tr><td colspan="6" class="text-center py-5 text-secondary">Todavía no hay aportes registrados. Activa el módulo en "Organización y marca".</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          </section>`;
+
+        document.getElementById('btnRefreshContrib').onclick = () => renderAdminPanel(UI, 'contributions');
+        $body.querySelectorAll('.btn-c-proof').forEach((b) => {
+          b.onclick = async () => {
+            try {
+              const p = await RifaApi.call('admin.contribution.proof', { orgId: org.org_id, contributionId: b.dataset.id });
+              UI.openModal('Comprobante de aporte', p.mimeType === 'application/pdf'
+                ? `<iframe src="${p.dataUrl}" style="width:100%;height:70vh;border:0"></iframe>`
+                : `<img src="${p.dataUrl}" class="img-fluid rounded-3" alt="Comprobante" />`);
+            } catch (err) { UI.toast(err.message, true); }
+          };
+        });
+        $body.querySelectorAll('.btn-c-rev').forEach((b) => {
+          b.onclick = async () => {
+            b.disabled = true;
+            try {
+              const r = await RifaApi.call('admin.contribution.review', { orgId: org.org_id, contributionId: b.dataset.id, decision: b.dataset.dec });
+              UI.toast(r.status === 'approved' ? 'Aporte aprobado y publicado en el muro.' : 'Aporte ocultado del muro.');
+              renderAdminPanel(UI, 'contributions');
+            } catch (err) { UI.toast(err.message, true); b.disabled = false; }
+          };
+        });
       }
     } catch (err) {
       if (mySeq !== adminRenderSeq) return;

@@ -388,7 +388,8 @@ window.RifaPublicViews = (function () {
         raffleUid: reqRaffleUid || undefined
       }, { skipAuth: true });
       if (!preloadedData) writeBootCache(ctx, reqRaffleUid, data);
-      const { organization: org, raffle, recentWinners = [], catalogRaffles = [] } = data;
+      const { organization: org, raffle, recentWinners = [], catalogRaffles = [], paymentMethods = [], contributions = null } = data;
+      const pp = org.publicProfile || {};
       RifaApi.registerOrgShard(org.slug, org.api_shard_url);
       const { base, home } = publicNav(UI, org, ctx.customDomainMode);
       renderWaFloat(org, raffle);
@@ -799,6 +800,111 @@ window.RifaPublicViews = (function () {
             </div>
           </section>
 
+          ${pp.contributions_enabled ? (() => {
+            const isPt = I18n.getLang(org) === 'pt';
+            const cItems = (contributions && Array.isArray(contributions.items)) ? contributions.items : [];
+            const cCount = Number(contributions?.count || 0);
+            const cTotal = Number(contributions?.totalAmount || 0);
+            const showAmounts = pp.contributions_show_amounts !== false;
+            const cTitle = pp.contributions_title || (isPt ? 'Apoio Direto e Mural de Mensagens' : 'Aporte Directo y Reseña Institucional');
+            const cSub = pp.contributions_subtitle || (isPt ? 'Faça sua doação por transferência ou PayPal, anexe seu comprovante e deixe sua mensagem pública de apoio.' : 'Realiza tu donación mediante transferencia bancaria o PayPal, adjunta tu comprobante y deja tu reseña pública de apoyo.');
+            const affLabel = pp.contributions_affiliation_label || (isPt ? 'Turma / Empresa (opcional)' : 'Promoción / Curso / Empresa (opcional)');
+            return `
+            <section id="aportes" class="storefront-section storefront-section-alt">
+              <div class="container py-5">
+                <div class="row g-4 align-items-start">
+                  <div class="col-lg-5">
+                    <div class="contrib-card p-4 p-lg-5">
+                      <span class="storefront-kicker"><i class="bi bi-heart-fill me-1"></i>${isPt ? 'APOIADORES E EX-ALUNOS' : 'EXALUMNOS Y BENEFACTORES'}</span>
+                      <h2 class="h3 fw-bold mt-2 mb-2">${UI.esc(cTitle)}</h2>
+                      <p class="storefront-muted small mb-4">${UI.esc(cSub)}</p>
+
+                      <div id="contribAlert" class="alert d-none small"></div>
+
+                      <form id="contribForm" class="row g-3">
+                        <div class="col-12">
+                          <label class="form-label small">${isPt ? 'Nome e sobrenome' : 'Tu Nombre y Apellido'} *</label>
+                          <input class="form-control" name="donorName" required minlength="2" placeholder="Ej. Promoción 2008 / Juan Pérez" />
+                        </div>
+                        <div class="col-md-7">
+                          <label class="form-label small">${UI.esc(affLabel)}</label>
+                          <input class="form-control" name="affiliation" placeholder="Ej. Promoción 2010" />
+                        </div>
+                        <div class="col-md-5">
+                          <label class="form-label small">${isPt ? 'Valor' : 'Monto'} (${UI.esc(org.currency)}) *</label>
+                          <input class="form-control" name="amount" type="number" step="0.01" min="1" required placeholder="25.00" />
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label small">${isPt ? 'Meio de pagamento' : 'Método de pago'}</label>
+                          <select class="form-select" name="paymentMethodId" id="contribPmSel">
+                            ${paymentMethods.length
+                              ? paymentMethods.map((m) => `<option value="${UI.esc(m.method_id)}">${UI.esc(m.name)}</option>`).join('')
+                              : '<option value="">Transferencia / Depósito</option>'}
+                          </select>
+                        </div>
+                        <div class="col-md-6">
+                          <label class="form-label small">${isPt ? 'N.º Comprovante / ID' : 'N.° Comprobante / ID'}</label>
+                          <input class="form-control" name="paymentRef" placeholder="Ej. 482910" />
+                        </div>
+                        <div class="col-12" id="contribBankPreview"></div>
+                        <div class="col-12">
+                          <label class="form-label small">${isPt ? 'Anexar comprovante (opcional)' : 'Adjuntar comprobante de aporte (opcional/recomendado)'}</label>
+                          <input class="form-control form-control-sm" id="contribProofFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                        </div>
+                        <div class="col-12">
+                          <label class="form-label small">${isPt ? 'Sua mensagem ou homenagem' : 'Escribe tu reseña, recuerdo o mensaje de apoyo'} *</label>
+                          <textarea class="form-control" name="message" rows="3" required minlength="3" maxlength="500" placeholder="Deja tu mensaje para la comunidad…"></textarea>
+                        </div>
+                        <div class="col-12">
+                          <button id="btnSubmitContrib" class="btn btn-brand-primary rounded-pill w-100 py-2" type="submit">
+                            <i class="bi bi-send-heart me-1"></i>${isPt ? 'Registrar apoio e enviar mensagem' : 'Registrar Aporte y Publicar Reseña'}
+                          </button>
+                          <div class="small storefront-muted text-center mt-2">
+                            ${isPt ? 'Seu apoio será publicado no mural após validação da diretoria.' : 'Tu reseña se publicará en el muro apenas sea verificada por la directiva.'}
+                          </div>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+
+                  <div class="col-lg-7">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                      <div>
+                        <span class="storefront-kicker"><i class="bi bi-chat-quote-fill me-1"></i>${isPt ? 'MURAL OFICIAL' : 'RESEÑAS Y MENSAJES'}</span>
+                        <h2 class="h3 fw-bold mt-1 mb-0">${isPt ? 'Mensagens de Nossos Apoiadores' : 'Mensajes de Nuestros Aportantes'}</h2>
+                      </div>
+                      <div class="d-flex flex-wrap gap-2">
+                        <span class="storefront-chip">${cCount} ${cCount === 1 ? 'aporte' : 'aportes'}</span>
+                        ${showAmounts && cTotal > 0 ? `<span class="contrib-amount-pill">${isPt ? 'Total' : 'Recaudado'}: ${fmt(cTotal)}</span>` : ''}
+                      </div>
+                    </div>
+
+                    ${cItems.length ? `
+                      <div class="contrib-wall-list">
+                        ${cItems.map((it) => `
+                          <article class="contrib-review-item">
+                            <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
+                              <div>
+                                <strong class="d-block">${UI.esc(it.donor_name)}</strong>
+                                <div class="small storefront-muted">
+                                  ${[it.affiliation, it.payment_method_name ? `Vía ${it.payment_method_name}` : ''].filter(Boolean).map((x) => UI.esc(x)).join(' · ')}
+                                </div>
+                              </div>
+                              ${showAmounts && it.amount > 0 ? `<span class="contrib-amount-pill">Aporte ${fmt(it.amount)}</span>` : ''}
+                            </div>
+                            <p class="contrib-quote">“${UI.esc(it.message)}”</p>
+                          </article>`).join('')}
+                      </div>` : `
+                      <div class="storefront-empty text-center p-5">
+                        <i class="bi bi-chat-heart fs-1 mb-2 d-block" style="color:var(--brand-primary)"></i>
+                        <p class="storefront-muted mb-0">${isPt ? 'Seja o primeiro a deixar um apoio e mensagem para a instituição.' : 'Sé el primero en registrar un aporte y dejar tu mensaje de apoyo.'}</p>
+                      </div>`}
+                  </div>
+                </div>
+              </div>
+            </section>`;
+          })() : ''}
+
           <section class="storefront-section">
             <div class="container py-5">
               <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
@@ -931,6 +1037,73 @@ window.RifaPublicViews = (function () {
           $out.innerHTML = `<div class="alert alert-danger mb-0">${UI.esc(err.message)}</div>`;
         }
       };
+      const contribForm = document.getElementById('contribForm');
+      if (contribForm) {
+        const $pmSel = document.getElementById('contribPmSel');
+        const $pmBox = document.getElementById('contribBankPreview');
+        const paintContribBank = () => {
+          const pm = paymentMethods.find((m) => m.method_id === $pmSel?.value) || paymentMethods[0];
+          if (!pm || !$pmBox) { if ($pmBox) $pmBox.innerHTML = ''; return; }
+          const parts = [
+            pm.bank_name ? `<strong>${UI.esc(pm.bank_name)}</strong>` : '',
+            pm.account_type ? UI.esc(pm.account_type) : '',
+            pm.account_number ? `Cuenta: <code>${UI.esc(pm.account_number)}</code> <button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_number)}">Copiar</button>` : '',
+            pm.holder_name ? `Titular: ${UI.esc(pm.holder_name)}` : '',
+            pm.holder_id ? `C.I./RUC: <code>${UI.esc(pm.holder_id)}</code> <button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.holder_id)}">Copiar C.I.</button>` : '',
+            pm.account_email ? `Correo: <code>${UI.esc(pm.account_email)}</code> <button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_email)}">Copiar</button>` : ''
+          ].filter(Boolean);
+          $pmBox.innerHTML = parts.length || pm.payment_url ? `
+            <div class="contrib-bank-mini">
+              <div class="vstack gap-1">${parts.map((x) => `<div>${x}</div>`).join('')}</div>
+              ${pm.payment_url ? `<a class="btn btn-sm btn-brand-outline rounded-pill mt-2" href="${UI.esc(pm.payment_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Abrir enlace de pago</a>` : ''}
+            </div>` : '';
+          $pmBox.querySelectorAll('[data-copy]').forEach((b) => {
+            b.onclick = () => UI.copyText(b.dataset.copy, t('copied'));
+          });
+        };
+        if ($pmSel) $pmSel.onchange = paintContribBank;
+        paintContribBank();
+
+        contribForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('btnSubmitContrib');
+          const alertEl = document.getElementById('contribAlert');
+          alertEl.className = 'alert d-none small';
+          btn.disabled = true;
+          btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${t('processing')}`;
+          try {
+            const fd = new FormData(contribForm);
+            const selPm = paymentMethods.find((m) => m.method_id === fd.get('paymentMethodId'));
+            let proofObj = null;
+            const pFile = document.getElementById('contribProofFile').files[0];
+            if (pFile) {
+              const enc = await RifaApi.fileToOptimizedBase64(pFile);
+              proofObj = { fileBase64: enc.fileBase64, mimeType: enc.mimeType };
+            }
+            await RifaApi.call('public.contribution.create', {
+              orgSlug: org.slug,
+              donorName: fd.get('donorName'),
+              affiliation: fd.get('affiliation') || '',
+              amount: Number(fd.get('amount')),
+              paymentMethodName: selPm ? selPm.name : '',
+              paymentRef: fd.get('paymentRef') || '',
+              message: fd.get('message'),
+              proof: proofObj
+            }, { skipAuth: true });
+            contribForm.reset();
+            paintContribBank();
+            alertEl.textContent = '¡Gracias por tu aporte! Fue recibido correctamente y aparecerá en el muro apenas sea validado por la directiva.';
+            alertEl.className = 'alert alert-success small';
+            UI.toast('Aporte enviado para validación.');
+          } catch (err) {
+            alertEl.textContent = err.message;
+            alertEl.className = 'alert alert-danger small';
+          } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send-heart me-1"></i>Registrar Aporte y Publicar Reseña';
+          }
+        };
+      }
     } catch (err) {
       UI.applyPlatformShell();
       UI.renderHeader({ mode: 'platform' });

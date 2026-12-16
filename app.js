@@ -111,6 +111,7 @@
 
     if (opts.mode === 'public' && opts.org) {
       const org = opts.org;
+      const pp = org.publicProfile || {};
       const t = (k) => I18n.t(org, k);
       const headerContrast = I18n.contrastFor(org.brand?.header || '#07100b');
       const navTone = headerContrast !== '#ffffff' ? 'navbar-light' : 'navbar-dark';
@@ -124,9 +125,11 @@
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
             <div class="collapse navbar-collapse" id="mainNav">
               <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                ${pp.portal_url ? `<a class="nav-link" href="${esc(pp.portal_url)}" target="_blank" rel="noopener"><i class="bi bi-arrow-left me-1"></i>${esc(pp.portal_label || 'Portal Institucional')}</a>` : ''}
                 <a class="nav-link" href="${esc(opts.homePath)}#paquetes" data-link>${t('navTickets')}</a>
                 <a class="nav-link" href="${esc(opts.homePath)}#como-funciona" data-link>${t('navHow')}</a>
                 <a class="nav-link" href="${esc(opts.historyPath)}" data-link>${t('navWinners')}</a>
+                ${pp.contributions_enabled ? `<a class="nav-link" href="${esc(opts.homePath)}#aportes" data-link>${I18n.getLang(org) === 'pt' ? 'Apoios e Mural' : 'Aportes y Reseñas'}</a>` : ''}
                 <a class="btn btn-brand-outline rounded-pill px-4" href="${esc(opts.consultPath)}" data-link><i class="bi bi-search me-1"></i>${t('navLookup')}</a>
                 <a class="btn btn-brand-primary rounded-pill px-4" href="${esc(opts.homePath)}#paquetes" data-link><i class="bi bi-ticket-perforated me-1"></i>${t('navBuy')}</a>
               </div>
