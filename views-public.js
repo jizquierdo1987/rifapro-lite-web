@@ -53,6 +53,36 @@ window.RifaPublicViews = (function () {
     return fresh;
   }
 
+  const memHistCache = {};
+  const prefetchedHist = {};
+
+  function histCacheKey(ctx) {
+    return `rp_hist_v1_${ctx.orgSlug || ctx.domain || 'root'}`;
+  }
+
+  function readHistCache(ctx) {
+    const key = histCacheKey(ctx);
+    if (memHistCache[key]) return memHistCache[key];
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.winners)) {
+          memHistCache[key] = parsed;
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function writeHistCache(ctx, data) {
+    if (!data || !Array.isArray(data.winners)) return;
+    const key = histCacheKey(ctx);
+    memHistCache[key] = data;
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch (_) {}
+  }
+
   function orgBase(slug, customDomain) {
     return customDomain ? '' : `/o/${encodeURIComponent(slug)}`;
   }
@@ -362,6 +392,16 @@ window.RifaPublicViews = (function () {
       RifaApi.registerOrgShard(org.slug, org.api_shard_url);
       const { base, home } = publicNav(UI, org, ctx.customDomainMode);
       renderWaFloat(org, raffle);
+
+      const hKey = histCacheKey(ctx);
+      if (!prefetchedHist[hKey] && !readHistCache(ctx)) {
+        prefetchedHist[hKey] = true;
+        setTimeout(() => {
+          RifaApi.call('public.history', { orgSlug: org.slug, domain: ctx.domain }, { skipAuth: true })
+            .then((h) => writeHistCache(ctx, h))
+            .catch(() => {});
+        }, 1200);
+      }
 
       const t = (k) => I18n.t(org, k);
       const fmt = (v) => I18n.formatMoney(v, org.currency, org.country_code);
@@ -1601,56 +1641,85 @@ window.RifaPublicViews = (function () {
     };
   }
 
-  async function renderHistory(UI, ctx) {
-    UI.showSpinner();
-    const [boot, hist] = await Promise.all([
-      RifaApi.call('public.bootstrap', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true }),
-      RifaApi.call('public.history', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true })
-    ]);
-    const org = boot.organization;
-    const { base } = publicNav(UI, org, ctx.customDomainMode);
-    renderWaFloat(org, boot.raffle);
-    const t = (k) => I18n.t(org, k);
+  async function renderHistory(UI, ctx, preloaded) {
+    const startPath = window.location.pathname + window.location.search;
 
-    UI.$app.innerHTML = `
-      <main class="py-5">
-        <div class="container">
-          <section class="panel-card p-4 p-lg-5 mb-5">
-            <span class="eyebrow"><i class="bi bi-patch-check me-1"></i>${UI.esc(org.name)}</span>
-            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2">
-              <h1 class="display-5 fw-bold mb-0">${t('fullHistory')}</h1>
-              <a class="btn btn-outline-success rounded-pill" href="${base}/consultar" data-link><i class="bi bi-search me-1"></i>${t('lookupBtn')}</a>
-            </div>
-          </section>
+    if (!preloaded) {
+      const cachedBoot = readBootCache(ctx, '');
+      const cachedHist = readHistCache(ctx);
+      if (cachedBoot && cachedHist) {
+        const cachedRaw = JSON.stringify(cachedHist);
+        renderHistory(UI, ctx, { boot: cachedBoot, hist: cachedHist });
+        RifaApi.call('public.history', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true })
+          .then((freshHist) => {
+            writeHistCache(ctx, freshHist);
+            const stillHere = (window.location.pathname + window.location.search) === startPath;
+            if (stillHere && JSON.stringify(freshHist) !== cachedRaw) {
+              renderHistory(UI, ctx, { boot: readBootCache(ctx, '') || cachedBoot, hist: freshHist });
+            }
+          }).catch(() => {});
+        return;
+      }
+      UI.showSpinner();
+    }
 
-          <h2 class="h3 fw-bold mb-3">${t('recentWinnersTitle')}</h2>
-          ${hist.winners.length ? `
-            <div class="row g-3 mb-5">
-              ${hist.winners.map((w) => `
+    try {
+      const [boot, hist] = preloaded
+        ? [preloaded.boot, preloaded.hist]
+        : await Promise.all([
+            getBootFast(UI, ctx, ''),
+            RifaApi.call('public.history', { orgSlug: ctx.orgSlug, domain: ctx.domain }, { skipAuth: true })
+          ]);
+      if (!preloaded) writeHistCache(ctx, hist);
+
+      const org = boot.organization;
+      const { base } = publicNav(UI, org, ctx.customDomainMode);
+      renderWaFloat(org, boot.raffle);
+      const t = (k) => I18n.t(org, k);
+
+      UI.$app.innerHTML = `
+        <main class="py-5">
+          <div class="container">
+            <section class="panel-card p-4 p-lg-5 mb-5">
+              <span class="eyebrow"><i class="bi bi-patch-check me-1"></i>${UI.esc(org.name)}</span>
+              <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mt-2">
+                <h1 class="display-5 fw-bold mb-0">${t('fullHistory')}</h1>
+                <a class="btn btn-outline-success rounded-pill" href="${base}/consultar" data-link><i class="bi bi-search me-1"></i>${t('lookupBtn')}</a>
+              </div>
+            </section>
+
+            <h2 class="h3 fw-bold mb-3">${t('recentWinnersTitle')}</h2>
+            ${hist.winners.length ? `
+              <div class="row g-3 mb-5">
+                ${hist.winners.map((w) => `
+                  <div class="col-md-6 col-xl-4">
+                    <article class="panel-card winner-history-card p-4 h-100">
+                      <div class="winner-history-number">#${UI.esc(w.ticket_number)}</div>
+                      <div class="small text-secondary mt-2">Ganador</div>
+                      <strong>${UI.esc(w.public_name)}</strong>
+                      ${w.city || w.province ? `<div class="small text-secondary mt-2"><i class="bi bi-geo-alt-fill me-1"></i>${UI.esc([w.city, w.province].filter(Boolean).join(', '))}</div>` : ''}
+                      ${w.evidence_public && w.evidence_url ? `<a class="btn btn-sm btn-outline-success rounded-pill mt-3" href="${UI.esc(w.evidence_url)}" target="_blank" rel="noopener"><i class="bi bi-play-btn me-1"></i>Ver entrega</a>` : ''}
+                    </article>
+                  </div>`).join('')}
+              </div>` : `<div class="alert alert-secondary mb-5">${t('noWinnersYet')}</div>`}
+
+            <h2 class="h3 fw-bold mb-3">Actividades</h2>
+            <div class="row g-3">
+              ${hist.raffles.map((r) => `
                 <div class="col-md-6 col-xl-4">
-                  <article class="panel-card winner-history-card p-4 h-100">
-                    <div class="winner-history-number">#${UI.esc(w.ticket_number)}</div>
-                    <div class="small text-secondary mt-2">Ganador</div>
-                    <strong>${UI.esc(w.public_name)}</strong>
-                    ${w.city || w.province ? `<div class="small text-secondary mt-2"><i class="bi bi-geo-alt-fill me-1"></i>${UI.esc([w.city, w.province].filter(Boolean).join(', '))}</div>` : ''}
-                    ${w.evidence_public && w.evidence_url ? `<a class="btn btn-sm btn-outline-success rounded-pill mt-3" href="${UI.esc(w.evidence_url)}" target="_blank" rel="noopener"><i class="bi bi-play-btn me-1"></i>Ver entrega</a>` : ''}
-                  </article>
+                  <div class="panel-card p-4 h-100">
+                    <span class="badge text-bg-${r.status === 'active' ? 'success' : 'secondary'}">${UI.esc(org.event_label || 'Actividad')} #${r.event_number} · ${UI.esc(r.status)}</span>
+                    <h3 class="h5 mt-3 mb-1">${UI.esc(r.title)}</h3>
+                    <div class="small text-secondary">${r.sold_count} / ${r.total_tickets} boletos vendidos</div>
+                  </div>
                 </div>`).join('')}
-            </div>` : `<div class="alert alert-secondary mb-5">${t('noWinnersYet')}</div>`}
-
-          <h2 class="h3 fw-bold mb-3">Actividades</h2>
-          <div class="row g-3">
-            ${hist.raffles.map((r) => `
-              <div class="col-md-6 col-xl-4">
-                <div class="panel-card p-4 h-100">
-                  <span class="badge text-bg-${r.status === 'active' ? 'success' : 'secondary'}">${UI.esc(org.event_label || 'Actividad')} #${r.event_number} · ${UI.esc(r.status)}</span>
-                  <h3 class="h5 mt-3 mb-1">${UI.esc(r.title)}</h3>
-                  <div class="small text-secondary">${r.sold_count} / ${r.total_tickets} boletos vendidos</div>
-                </div>
-              </div>`).join('')}
+            </div>
           </div>
-        </div>
-      </main>`;
+        </main>`;
+    } catch (err) {
+      UI.toast(err.message, true);
+      UI.navigate('/');
+    }
   }
   /* ==================== 7. PÁGINAS LEGALES WHITE-LABEL ==================== */
 
