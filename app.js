@@ -66,6 +66,14 @@
     if (wa) wa.innerHTML = '';
   }
 
+  function setFavicon(href) {
+    const link = document.getElementById('siteFavicon');
+    if (!link) return;
+    const url = href || '/favicon.svg?v=4.4';
+    link.type = /\.svg(\?|$)/i.test(url) ? 'image/svg+xml' : 'image/png';
+    link.href = url;
+  }
+
   let waGlobalBound = false;
 
   function bindWaGlobalEvents() {
@@ -271,6 +279,7 @@
       const headerContrast = I18n.contrastFor(org.brand?.header || '#07100b');
       const navTone = headerContrast !== '#ffffff' ? 'navbar-light' : 'navbar-dark';
       document.title = org.name;
+      setFavicon(org.brand?.logo_url || '');
       $topbar.innerHTML = `
         <nav class="navbar navbar-expand-lg ${navTone} site-navbar sticky-top">
           <div class="container">
@@ -300,6 +309,8 @@
     }
 
     document.title = window.RIFAPRO_CONFIG.BRAND_NAME || 'RifaPro Lite';
+    document.title = window.RIFAPRO_CONFIG.BRAND_NAME || 'RifaPro Lite';
+    setFavicon('');
     $topbar.innerHTML = `
       <nav class="navbar navbar-expand-lg navbar-dark site-navbar sticky-top">
         <div class="container">
@@ -310,7 +321,10 @@
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
           <div class="collapse navbar-collapse" id="mainNav">
             <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-              <a class="nav-link" href="/" data-link>Inicio</a>
+              <a class="nav-link" href="/#modos" data-link>Modos</a>
+              <a class="nav-link" href="/#demos" data-link>Demos</a>
+              <a class="nav-link" href="/#funciones" data-link>Funciones</a>
+              <a class="nav-link" href="/#planes" data-link>Planes</a>
               ${session ? `
                 <a class="nav-link" href="/seguridad" data-link><i class="bi bi-shield-lock me-1"></i>Seguridad</a>
                 <a class="btn btn-success rounded-pill px-4" href="/admin" data-link><i class="bi bi-grid me-1"></i>Panel</a>
