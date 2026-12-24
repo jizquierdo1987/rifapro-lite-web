@@ -187,7 +187,481 @@ window.RifaPublicViews = (function () {
       };
     });
   }
+  /* ==================== HELPERS FASE 3: OBRAS Y ONE-PAGE ==================== */
 
+  function renderWorksSectionHtml(UI, org, works, fmt) {
+    const pp = org.publicProfile || {};
+    if (!pp.works_enabled) return '';
+    const isPt = I18n.getLang(org) === 'pt';
+    const items = (works && Array.isArray(works.items)) ? works.items : [];
+    const cats = (works && Array.isArray(works.categories)) ? works.categories : [];
+    const totalInv = Number(works?.totalInvested || 0);
+    const goal = Number(pp.works_budget_goal || 0);
+    const title = pp.works_title || (isPt ? 'Galeria de Obras e Transparência' : 'Galería de Obras y Transparencia');
+    const sub = pp.works_subtitle || (isPt ? 'Clique em qualquer entrega para ampliar os detalhes e evidências.' : 'Haz clic en cualquier obra o entrega para ampliar su ficha técnica y evidencia.');
+
+    return `
+      <section id="obras" class="storefront-section">
+        <div class="container py-5">
+          <div class="text-center storefront-section-heading mx-auto mb-4">
+            <div class="storefront-kicker"><i class="bi bi-building-check me-1"></i>${isPt ? 'PRESTAÇÃO DE CONTAS' : 'RENDICIÓN DE CUENTAS Y TRANSPARENCIA'}</div>
+            <h2 class="display-6 fw-bold mt-2">${UI.esc(title)}</h2>
+            <p class="storefront-muted mb-0">${UI.esc(sub)}</p>
+            ${pp.works_note ? `<p class="small storefront-muted mt-2 mb-0">${UI.esc(pp.works_note)}</p>` : ''}
+          </div>
+
+          ${(items.length || goal > 0) ? `
+            <div class="works-kpi-grid mb-4">
+              <div class="works-kpi-card">
+                <small>${isPt ? 'Obras e entregas' : 'Obras y entregas'}</small>
+                <strong>${items.length}</strong>
+              </div>
+              <div class="works-kpi-card">
+                <small>${isPt ? 'Total investido' : 'Total invertido'}</small>
+                <strong>${fmt(totalInv)}</strong>
+              </div>
+              ${goal > 0 ? `
+                <div class="works-kpi-card">
+                  <small>${isPt ? 'Meta / Orçamento' : 'Presupuesto / Meta'}</small>
+                  <strong>${fmt(goal)}</strong>
+                </div>` : ''}
+            </div>` : ''}
+
+          ${cats.length > 1 ? `
+            <div class="works-filter-bar mb-4" id="worksFilterBar">
+              <button type="button" class="works-filter-pill is-active" data-wcat="">${isPt ? 'Todos' : 'Todos'}</button>
+              ${cats.map((c) => `<button type="button" class="works-filter-pill" data-wcat="${UI.esc(c)}">${UI.esc(c)}</button>`).join('')}
+            </div>` : ''}
+
+          ${items.length ? `
+            <div class="row g-3" id="worksCardsGrid">
+              ${items.map((w, idx) => `
+                <div class="col-md-6 col-lg-4 work-col" data-wcat="${UI.esc(w.category)}">
+                  <article class="work-card h-100 d-flex flex-column" data-widx="${idx}">
+                    <div class="work-card-img-wrap">
+                      ${w.image_url
+                        ? `<img src="${UI.esc(w.image_url)}" alt="${UI.esc(w.title)}" class="work-card-img" loading="lazy" />`
+                        : `<div class="w-100 h-100 d-grid place-items-center text-secondary"><i class="bi bi-images fs-1"></i></div>`}
+                      <span class="work-card-badge">${UI.esc(w.code_label)}</span>
+                    </div>
+                    <div class="p-4 d-flex flex-column flex-grow-1">
+                      <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <span class="small storefront-kicker">${UI.esc(w.category)}</span>
+                        ${w.amount > 0 ? `<span class="work-card-amount">${fmt(w.amount)}</span>` : ''}
+                      </div>
+                      <h3 class="h5 fw-bold mb-2">${UI.esc(w.title)}</h3>
+                      <p class="storefront-muted small mb-0">${UI.esc(w.description || '')}</p>
+                    </div>
+                  </article>
+                </div>`).join('')}
+            </div>` : `
+            <div class="storefront-empty text-center p-4">
+              <p class="storefront-muted mb-0">${isPt ? 'Em breve publicaremos as evidências das obras executadas.' : 'Próximamente publicaremos el detalle fotográfico de las obras ejecutadas.'}</p>
+            </div>`}
+        </div>
+      </section>`;
+  }
+
+  function bindWorksSection(UI, works, fmt) {
+    const items = (works && Array.isArray(works.items)) ? works.items : [];
+    if (!items.length) return;
+
+    const filterBar = document.getElementById('worksFilterBar');
+    if (filterBar) {
+      filterBar.querySelectorAll('.works-filter-pill').forEach((btn) => {
+        btn.onclick = () => {
+          filterBar.querySelectorAll('.works-filter-pill').forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+          const cat = btn.dataset.wcat || '';
+          document.querySelectorAll('#worksCardsGrid .work-col').forEach((col) => {
+            col.classList.toggle('d-none', Boolean(cat && col.dataset.wcat !== cat));
+          });
+        };
+      });
+    }
+
+    document.querySelectorAll('#worksCardsGrid .work-card').forEach((card) => {
+      card.onclick = () => {
+        const w = items[Number(card.dataset.widx)];
+        if (!w) return;
+        UI.openModal(
+          `${w.code_label} · ${w.title}`,
+          `${w.image_url ? `<img src="${UI.esc(w.image_url)}" alt="${UI.esc(w.title)}" class="img-fluid rounded-4 w-100 mb-3" />` : ''}
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <span class="badge text-bg-secondary">${UI.esc(w.category)}</span>
+            ${w.amount > 0 ? `<strong class="fs-5 text-success">${fmt(w.amount)}</strong>` : ''}
+          </div>
+          ${w.description ? `<p class="mb-3">${UI.esc(w.description)}</p>` : ''}
+          ${w.evidence_url ? `<a class="btn btn-success rounded-pill" href="${UI.esc(w.evidence_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Ver evidencia / acta</a>` : ''}`
+        );
+      };
+    });
+  }
+
+  function renderOnePageCheckoutHtml(UI, org, raffle, paymentMethods, packages, minTickets, remaining, base, fmt, t, country) {
+    const isPt = I18n.getLang(org) === 'pt';
+    const maxQty = Math.max(minTickets, Math.min(1000, remaining));
+    const availPkgs = packages.filter((p) => Number(p.quantity) >= minTickets && Number(p.quantity) <= maxQty);
+    const mode = raffle.assignment_mode || 'random_unique';
+    const allowManual = mode !== 'random_unique';
+    const initQty = availPkgs[0] ? Number(availPkgs[0].quantity) : minTickets;
+    const initSubtotal = availPkgs[0] ? Number(availPkgs[0].price) : (initQty * Number(raffle.ticket_price));
+    const startNum = Number(raffle.start_number || 0);
+    const endNum = startNum + Number(raffle.total_tickets || 1000) - 1;
+    const width = Number(raffle.number_width || 4);
+
+    return `
+      <div class="op-checkout-shell p-4 p-lg-5 mt-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <span class="storefront-kicker">${isPt ? 'COMPRA DIRETA EM 1 TELA' : 'COMPRA DIRECTA EN UNA SOLA PANTALLA'}</span>
+            <h3 class="h4 fw-bold mt-1 mb-0">${isPt ? 'Escolha seu pacote de bilhetes' : 'Elige tu paquete de boletos'}</h3>
+          </div>
+          <span class="storefront-chip">${fmt(raffle.ticket_price)} / ${t('ticketSing').toLowerCase()}</span>
+        </div>
+
+        <form id="opCheckoutForm">
+          ${availPkgs.length ? `
+            <div class="ck-pkg-grid mb-3" id="opPkgGrid">
+              ${availPkgs.map((p, idx) => `
+                <button type="button" class="ck-pkg-pill ${idx === 0 ? 'is-active' : ''}" data-pkg-id="${UI.esc(p.package_id)}" data-pkg-qty="${Number(p.quantity)}">
+                  <strong>×${Number(p.quantity)} ${Number(p.quantity) === 1 ? t('ticketSing') : t('ticketPlur')}</strong>
+                  <small>${fmt(p.price)}</small>
+                </button>`).join('')}
+            </div>` : ''}
+
+          <div class="ck-qty-bar mb-3">
+            <div>
+              <div class="small storefront-muted mb-2">${isPt ? 'Quantidade' : 'Cantidad'} (mín. ${minTickets} · máx. ${maxQty})</div>
+              <div class="ck-qty-stepper">
+                <button type="button" id="opQtyMinus" aria-label="Restar">−</button>
+                <input type="number" class="form-control" id="opQtyInput" min="${minTickets}" max="${maxQty}" value="${initQty}" />
+                <button type="button" id="opQtyPlus" aria-label="Sumar">+</button>
+              </div>
+            </div>
+            <div class="text-md-end">
+              <div class="small storefront-muted" id="opQtyFormula">${initQty} × ${fmt(raffle.ticket_price)}</div>
+              <div class="fs-3 fw-bold" style="color:var(--brand-primary)" id="opTotalDisplay">${fmt(initSubtotal)}</div>
+            </div>
+          </div>
+
+          ${allowManual ? `
+            <div class="p-3 rounded-4 border border-secondary-subtle mb-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <div class="small fw-bold"><i class="bi bi-hash me-1"></i>${isPt ? 'Procura um número exato?' : '¿Buscas un número exacto?'} (${String(startNum).padStart(width, '0')} – ${String(endNum).padStart(width, '0')})</div>
+                <div class="small storefront-muted"><span id="opHoldCount">0</span> / <span id="opHoldTarget">${initQty}</span> · <i class="bi bi-hourglass-split"></i> <span id="opHoldCd">—</span></div>
+              </div>
+              <div class="row g-2 align-items-center">
+                <div class="col-sm-6">
+                  <div class="input-group">
+                    <input class="form-control" id="opExactInput" inputmode="numeric" placeholder="Ej. ${String(startNum + 7).padStart(width, '0')}" />
+                    <button type="button" class="btn btn-brand-primary" id="opExactAdd">${isPt ? 'Adicionar' : 'Agregar'}</button>
+                  </div>
+                </div>
+                <div class="col-sm-6 d-flex flex-wrap gap-2 justify-content-sm-end">
+                  <button type="button" class="btn btn-sm btn-brand-outline rounded-pill" id="opRandFill"><i class="bi bi-shuffle me-1"></i>${t('randomFill')}</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="opClearHolds">${t('clearSel')}</button>
+                </div>
+              </div>
+              <div id="opSelectedPills" class="ticket-selection-summary mt-2"></div>
+            </div>` : ''}
+
+          <div class="mb-4">
+            <div class="small fw-bold text-uppercase storefront-kicker mb-2"><i class="bi bi-bank me-1"></i>${isPt ? 'Contas oficiais para pagamento' : 'Cuentas oficiales de recaudación'}</div>
+            <div class="op-pm-grid" id="opPmGrid">
+              ${paymentMethods.map((pm, idx) => {
+                const isPaypal = /paypal/i.test(`${pm.name || ''} ${pm.bank_name || ''} ${pm.payment_url || ''}`);
+                return `
+                  <label class="op-pm-card ${idx === 0 ? 'is-selected' : ''}" data-pm-id="${UI.esc(pm.method_id)}">
+                    <input type="radio" name="paymentMethodId" value="${UI.esc(pm.method_id)}" ${idx === 0 ? 'checked' : ''} />
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                      <strong>${UI.esc(pm.name)}</strong>
+                      <i class="bi bi-check-circle-fill" style="color:var(--brand-primary)"></i>
+                    </div>
+                    ${pm.bank_name || pm.account_type ? `<div class="small storefront-muted">${UI.esc([pm.bank_name, pm.account_type].filter(Boolean).join(' · '))}</div>` : ''}
+                    ${pm.account_number ? `<div class="op-pm-row"><span>Cuenta: <strong>${UI.esc(pm.account_number)}</strong></span><button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_number)}">Copiar</button></div>` : ''}
+                    ${pm.holder_name ? `<div class="small storefront-muted mt-1">Titular: ${UI.esc(pm.holder_name)}</div>` : ''}
+                    ${pm.holder_id ? `<div class="op-pm-row"><span>C.I./RUC: <strong>${UI.esc(pm.holder_id)}</strong></span><button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.holder_id)}">Copiar C.I.</button></div>` : ''}
+                    ${pm.account_email ? `<div class="op-pm-row"><span>Correo: <strong>${UI.esc(pm.account_email)}</strong></span><button type="button" class="btn-copy-inline" data-copy="${UI.esc(pm.account_email)}">Copiar</button></div>` : ''}
+                    ${pm.payment_url ? `<a class="btn btn-sm btn-brand-primary rounded-pill mt-2" href="${UI.esc(pm.payment_url)}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>${isPaypal ? 'Abrir PayPal' : 'Abrir enlace de pago'}</a>` : ''}
+                    ${pm.qr_url ? `<div class="mt-2"><img src="${UI.esc(pm.qr_url)}" alt="QR" class="img-fluid rounded-3" style="max-width:120px" /></div>` : ''}
+                  </label>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="border-top border-secondary-subtle pt-4">
+            <h4 class="h5 fw-bold mb-3"><i class="bi bi-person-vcard me-2" style="color:var(--brand-primary)"></i>${isPt ? 'Seus dados e comprovante' : 'Datos y comprobante'}</h4>
+            <div id="opAlert" class="alert alert-danger d-none small"></div>
+            <div class="row g-3">
+              <div class="col-md-6"><label class="form-label small">${t('firstName')} *</label><input class="form-control" name="firstName" required minlength="2" /></div>
+              <div class="col-md-6"><label class="form-label small">${t('lastName')} *</label><input class="form-control" name="lastName" required minlength="2" /></div>
+              <div class="col-md-6"><label class="form-label small">${UI.esc(country.docLabel)} *</label><input class="form-control" name="idNumber" placeholder="${UI.esc(country.docPlaceholder)}" required /></div>
+              <div class="col-md-6"><label class="form-label small">${t('whatsapp')} (${UI.esc(org.phone_prefix || country.phonePrefix)}) *</label><input class="form-control" name="phone" required /></div>
+              <div class="col-12"><label class="form-label small">${t('emailLabel')} *</label><input class="form-control" name="email" type="email" required /></div>
+              <div class="col-md-6"><label class="form-label small">${UI.esc(country.regionLabel)} *</label><input class="form-control" name="province" required /></div>
+              <div class="col-md-6"><label class="form-label small">${UI.esc(country.cityLabel)} *</label><input class="form-control" name="city" required /></div>
+            </div>
+
+            <div class="ck-proof-dropzone mt-3">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small">${t('uploadRef')} / ID PayPal</label>
+                  <input class="form-control" name="proofReference" placeholder="Ej. 482910" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small">${t('uploadFile')}</label>
+                  <input class="form-control" id="opProofFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+                </div>
+              </div>
+              <div id="opProofName" class="small mt-2 fw-semibold" style="color:var(--brand-primary)"></div>
+            </div>
+
+            <div class="form-check mt-3">
+              <input class="form-check-input" type="checkbox" id="opAcceptTerms" required />
+              <label class="form-check-label small" for="opAcceptTerms">
+                ${t('termsText')}
+                <a href="${base}/terminos" target="_blank" rel="noopener">Términos</a> ·
+                <a href="${base}/privacidad" target="_blank" rel="noopener">Privacidad</a>
+              </label>
+            </div>
+
+            <button id="opSubmitBtn" class="btn btn-brand-primary btn-lg rounded-pill w-100 mt-3" type="submit">
+              <i class="bi bi-qr-code-scan me-1"></i>${isPt ? 'Confirmar compra e gerar bilhete' : 'Confirmar compra y generar boleto'} · <span id="opSubmitTotal">${fmt(initSubtotal)}</span>
+            </button>
+          </div>
+        </form>
+      </div>`;
+  }
+
+  function bindOnePageCheckout(UI, org, raffle, packages, minTickets, remaining, base, fmt, t) {
+    const form = document.getElementById('opCheckoutForm');
+    if (!form) return;
+
+    const maxQty = Math.max(minTickets, Math.min(1000, remaining));
+    const availPkgs = packages.filter((p) => Number(p.quantity) >= minTickets && Number(p.quantity) <= maxQty);
+    const mode = raffle.assignment_mode || 'random_unique';
+    const allowManual = mode !== 'random_unique';
+    const requireManual = mode === 'selectable_unique';
+    const startNum = Number(raffle.start_number || 0);
+    const endNum = startNum + Number(raffle.total_tickets || 1000) - 1;
+    const width = Number(raffle.number_width || 4);
+
+    const state = {
+      quantity: availPkgs[0] ? Number(availPkgs[0].quantity) : minTickets,
+      packageId: availPkgs[0] ? availPkgs[0].package_id : null,
+      holdToken: sessionStorage.getItem(`hold_${raffle.raffle_uid}`) || '',
+      selectedNumbers: [],
+      holdExpiresAt: null
+    };
+
+    const getPricing = () => {
+      const matched = state.packageId
+        ? availPkgs.find((p) => p.package_id === state.packageId && Number(p.quantity) === state.quantity)
+        : availPkgs.find((p) => Number(p.quantity) === state.quantity);
+      const subtotal = matched ? Number(matched.price) : state.quantity * Number(raffle.ticket_price);
+      return { packageId: matched ? matched.package_id : null, subtotal };
+    };
+
+    const syncQty = (nextVal, explicitPkgId = null) => {
+      const clamped = Math.max(minTickets, Math.min(maxQty, Math.floor(Number(nextVal) || minTickets)));
+      state.quantity = clamped;
+      state.packageId = explicitPkgId || (availPkgs.find((p) => Number(p.quantity) === clamped)?.package_id || null);
+      const pr = getPricing();
+      document.getElementById('opQtyInput').value = clamped;
+      document.getElementById('opQtyFormula').textContent = `${clamped} × ${fmt(raffle.ticket_price)}`;
+      document.getElementById('opTotalDisplay').textContent = fmt(pr.subtotal);
+      document.getElementById('opSubmitTotal').textContent = fmt(pr.subtotal);
+      const $ht = document.getElementById('opHoldTarget');
+      if ($ht) $ht.textContent = String(clamped);
+      document.querySelectorAll('#opPkgGrid .ck-pkg-pill').forEach((b) => {
+        b.classList.toggle('is-active', Boolean(pr.packageId && b.dataset.pkgId === pr.packageId));
+      });
+    };
+
+    document.getElementById('opQtyMinus').onclick = () => syncQty(state.quantity - 1);
+    document.getElementById('opQtyPlus').onclick = () => syncQty(state.quantity + 1);
+    document.getElementById('opQtyInput').oninput = (e) => syncQty(e.target.value);
+    document.querySelectorAll('#opPkgGrid .ck-pkg-pill').forEach((b) => {
+      b.onclick = () => syncQty(Number(b.dataset.pkgQty), b.dataset.pkgId);
+    });
+
+    const pmGrid = document.getElementById('opPmGrid');
+    if (pmGrid) {
+      pmGrid.onclick = (e) => {
+        const copyBtn = e.target.closest('[data-copy]');
+        if (copyBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          UI.copyText(copyBtn.dataset.copy, t('copied'));
+          return;
+        }
+        const card = e.target.closest('.op-pm-card');
+        if (card) {
+          pmGrid.querySelectorAll('.op-pm-card').forEach((c) => c.classList.remove('is-selected'));
+          card.classList.add('is-selected');
+          const rad = card.querySelector('input[type="radio"]');
+          if (rad) rad.checked = true;
+        }
+      };
+    }
+
+    document.getElementById('opProofFile').onchange = (e) => {
+      const f = e.target.files[0];
+      document.getElementById('opProofName').textContent = f ? `✓ Comprobante listo: ${f.name}` : '';
+    };
+
+    if (allowManual) {
+      let holdInterval = null;
+      const $pills = document.getElementById('opSelectedPills');
+      const $cnt = document.getElementById('opHoldCount');
+      const $cd = document.getElementById('opHoldCd');
+
+      const paintHolds = () => {
+        $cnt.textContent = String(state.selectedNumbers.length);
+        $pills.innerHTML = state.selectedNumbers.map((n) =>
+          `<button type="button" class="ticket-selection-chip" data-rm-num="${n}" title="Quitar">${String(n).padStart(width, '0')} <i class="bi bi-x"></i></button>`
+        ).join('');
+        $pills.querySelectorAll('[data-rm-num]').forEach((chip) => {
+          chip.onclick = async () => {
+            const next = state.selectedNumbers.filter((x) => x !== Number(chip.dataset.rmNum));
+            try {
+              const r = await RifaApi.call('public.hold.replace', {
+                orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: next, holdToken: state.holdToken || undefined
+              }, { skipAuth: true });
+              state.holdToken = r.holdToken || state.holdToken;
+              state.selectedNumbers = r.heldNumbers || next;
+              state.holdExpiresAt = r.expiresAt || null;
+              paintHolds();
+            } catch (err) { UI.toast(err.message, true); }
+          };
+        });
+        if (holdInterval) clearInterval(holdInterval);
+        if (!state.holdExpiresAt || !state.selectedNumbers.length) { $cd.textContent = '—'; return; }
+        holdInterval = setInterval(() => {
+          const sec = Math.max(0, Math.floor((new Date(state.holdExpiresAt).getTime() - Date.now()) / 1000));
+          if (sec <= 0) {
+            clearInterval(holdInterval);
+            state.selectedNumbers = [];
+            state.holdExpiresAt = null;
+            paintHolds();
+          } else {
+            $cd.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+          }
+        }, 1000);
+      };
+
+      document.getElementById('opExactAdd').onclick = async () => {
+        const inp = document.getElementById('opExactInput');
+        const raw = String(inp.value || '').trim();
+        if (!/^\d+$/.test(raw)) return UI.toast('Escribe un número válido.', true);
+        const num = Number(raw);
+        if (num < startNum || num > endNum) return UI.toast(`El número debe estar entre ${startNum} y ${endNum}.`, true);
+        if (state.selectedNumbers.includes(num)) return UI.toast('Ese número ya está en tu selección.');
+        const next = [...state.selectedNumbers, num];
+        try {
+          const r = await RifaApi.call('public.hold.replace', {
+            orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: next, holdToken: state.holdToken || undefined
+          }, { skipAuth: true });
+          state.holdToken = r.holdToken;
+          sessionStorage.setItem(`hold_${raffle.raffle_uid}`, r.holdToken);
+          state.selectedNumbers = r.heldNumbers || next;
+          state.holdExpiresAt = r.expiresAt || null;
+          if (state.selectedNumbers.length > state.quantity) syncQty(state.selectedNumbers.length);
+          inp.value = '';
+          paintHolds();
+        } catch (err) { UI.toast(err.message, true); }
+      };
+
+      document.getElementById('opRandFill').onclick = async () => {
+        try {
+          const r = await RifaApi.call('public.hold.randomFill', {
+            orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: state.selectedNumbers, targetCount: state.quantity, holdToken: state.holdToken || undefined
+          }, { skipAuth: true });
+          state.holdToken = r.holdToken;
+          sessionStorage.setItem(`hold_${raffle.raffle_uid}`, r.holdToken);
+          state.selectedNumbers = r.heldNumbers || [];
+          state.holdExpiresAt = r.expiresAt || null;
+          paintHolds();
+        } catch (err) { UI.toast(err.message, true); }
+      };
+
+      document.getElementById('opClearHolds').onclick = async () => {
+        if (state.holdToken) {
+          await RifaApi.call('public.hold.release', { orgSlug: org.slug, raffleUid: raffle.raffle_uid, holdToken: state.holdToken }, { skipAuth: true }).catch(() => {});
+        }
+        state.selectedNumbers = [];
+        state.holdExpiresAt = null;
+        paintHolds();
+      };
+    }
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById('opAlert');
+      alertBox.classList.add('d-none');
+      const btn = document.getElementById('opSubmitBtn');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>${t('processing')}`;
+
+      try {
+        if (allowManual) {
+          if (requireManual && state.selectedNumbers.length !== state.quantity) {
+            throw new Error(`Selecciona ${state.quantity} boleto(s) o pulsa "${t('randomFill')}".`);
+          }
+          if (!requireManual && state.selectedNumbers.length > 0 && state.selectedNumbers.length < state.quantity) {
+            const filled = await RifaApi.call('public.hold.randomFill', {
+              orgSlug: org.slug, raffleUid: raffle.raffle_uid, numbers: state.selectedNumbers, targetCount: state.quantity, holdToken: state.holdToken || undefined
+            }, { skipAuth: true });
+            state.holdToken = filled.holdToken;
+            state.selectedNumbers = filled.heldNumbers || state.selectedNumbers;
+          }
+        }
+
+        const fd = new FormData(form);
+        let proofObj = null;
+        const proofFile = document.getElementById('opProofFile').files[0];
+        if (proofFile) {
+          const enc = await RifaApi.fileToOptimizedBase64(proofFile);
+          const rawRef = String(fd.get('proofReference') || '').trim();
+          proofObj = {
+            reference: rawRef.length >= 3 ? rawRef : ('CAPT-' + Date.now().toString().slice(-6)),
+            fileBase64: enc.fileBase64,
+            mimeType: enc.mimeType
+          };
+        }
+
+        const pr = getPricing();
+        const useManual = allowManual && state.selectedNumbers.length === state.quantity;
+        const created = await RifaApi.call('public.order.create', {
+          orgSlug: org.slug,
+          raffleUid: raffle.raffle_uid,
+          packageId: pr.packageId,
+          quantity: state.quantity,
+          selectedTicketNumbers: useManual ? state.selectedNumbers : [],
+          ticketHoldToken: useManual ? (state.holdToken || null) : null,
+          paymentMethodId: fd.get('paymentMethodId'),
+          proof: proofObj,
+          customer: {
+            firstName: fd.get('firstName'), lastName: fd.get('lastName'),
+            idNumber: fd.get('idNumber'), phone: fd.get('phone'),
+            email: fd.get('email'), province: fd.get('province'),
+            city: fd.get('city'), address: ''
+          }
+        }, { skipAuth: true });
+
+        sessionStorage.removeItem(`hold_${raffle.raffle_uid}`);
+        if (created.proofUploaded) UI.toast('¡Pedido y comprobante recibidos correctamente!');
+        UI.navigate(`${base}/pedido/${encodeURIComponent(created.orderCode)}`);
+      } catch (err) {
+        alertBox.textContent = err.message;
+        alertBox.classList.remove('d-none');
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    };
+  }
   /* ==================== 1. LANDING DE PLATAFORMA ==================== */
 
   function renderPlatformHome(UI) {
@@ -353,7 +827,7 @@ window.RifaPublicViews = (function () {
           const freshRaw = JSON.stringify(fresh);
           const stillHere = (window.location.pathname + window.location.search) === startPath;
           const activeEl = document.activeElement;
-          const typing = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+          const typing = activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName);
           if (stillHere && !typing && freshRaw !== cachedRaw) {
             const y = window.scrollY;
             if (UI.clearTimers) UI.clearTimers();
@@ -373,7 +847,7 @@ window.RifaPublicViews = (function () {
         raffleUid: reqRaffleUid || undefined
       }, { skipAuth: true });
       if (!preloadedData) writeBootCache(ctx, reqRaffleUid, data);
-      const { organization: org, raffle, recentWinners = [], catalogRaffles = [], paymentMethods = [], contributions = null } = data;
+      const { organization: org, raffle, recentWinners = [], catalogRaffles = [], paymentMethods = [], contributions = null, works = null } = data;
       const pp = org.publicProfile || {};
       RifaApi.registerOrgShard(org.slug, org.api_shard_url);
       const { base, home } = publicNav(UI, org, ctx.customDomainMode);
@@ -559,6 +1033,9 @@ window.RifaPublicViews = (function () {
 
           <section id="paquetes" class="storefront-section">
             <div class="container py-5">
+              ${pp.onepage_checkout_enabled && salesOpen
+                ? renderOnePageCheckoutHtml(UI, org, raffle, paymentMethods, packages, minTickets, remaining, base, fmt, t, country)
+                : `
               <div class="text-center storefront-section-heading mx-auto">
                 <div class="storefront-kicker">${t('quickBuy')}</div>
                 <h2 class="display-6 fw-bold mt-2">${t('choosePkg')}</h2>
@@ -604,7 +1081,7 @@ window.RifaPublicViews = (function () {
                       <button type="button" id="sf-custom-go" class="btn btn-brand-primary rounded-pill w-100">${t('continueBtn')}</button>
                     </div>
                   </div>
-                </div>` : ''}
+                </div>` : ''}`}
             </div>
           </section>
 
@@ -784,7 +1261,8 @@ window.RifaPublicViews = (function () {
               </div>
             </div>
           </section>
-
+          
+          ${renderWorksSectionHtml(UI, org, works, fmt)}
           ${pp.contributions_enabled ? (() => {
             const isPt = I18n.getLang(org) === 'pt';
             const cItems = (contributions && Array.isArray(contributions.items)) ? contributions.items : [];
@@ -976,7 +1454,7 @@ window.RifaPublicViews = (function () {
         }
       }
 
-      if (salesOpen) {
+      if (salesOpen && document.getElementById('sf-custom-qty')) {
         const $qty = document.getElementById('sf-custom-qty');
         const $tot = document.getElementById('sf-custom-total');
         const syncCustom = (val) => {
@@ -990,6 +1468,13 @@ window.RifaPublicViews = (function () {
         document.getElementById('sf-custom-go').onclick = () => {
           UI.navigate(`${checkoutBase}?quantity=${encodeURIComponent($qty.value)}${raffleParam}`);
         };
+      }
+
+      if (pp.onepage_checkout_enabled && salesOpen) {
+        bindOnePageCheckout(UI, org, raffle, packages, minTickets, remaining, base, fmt, t);
+      }
+      if (pp.works_enabled) {
+        bindWorksSection(UI, works, fmt);
       }
 
       document.getElementById('sf-lookup-form').onsubmit = async (e) => {

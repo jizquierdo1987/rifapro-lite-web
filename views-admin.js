@@ -379,6 +379,7 @@ window.RifaAdminViews = (function () {
               ${canAdmin ? `<button class="btn ${activeTab === 'payments' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="payments"><i class="bi bi-wallet2 me-1"></i>Métodos de pago</button>` : ''}
               ${canAdmin ? `<button class="btn ${activeTab === 'org' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="org"><i class="bi bi-palette2 me-1"></i>Organización y marca</button>` : ''}
               ${canAdmin ? `<button class="btn ${activeTab === 'team' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="team"><i class="bi bi-people me-1"></i>Equipo</button>` : ''}
+              ${canAdmin ? `<button class="btn ${activeTab === 'works' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="works"><i class="bi bi-building-check me-1"></i>Obras</button>` : ''}
               ${canOperate ? `<button class="btn ${activeTab === 'contributions' ? 'btn-success' : 'btn-outline-light'} rounded-pill px-4" data-atab="contributions"><i class="bi bi-heart me-1"></i>Aportes</button>` : ''}
             </div>
 
@@ -1265,6 +1266,15 @@ window.RifaAdminViews = (function () {
                     <div class="col-md-7"><label class="form-label small">URL Portal Institucional externo (opcional, enlace en cabecera)</label><input class="form-control" name="portal_url" value="${UI.esc(pp.portal_url || '')}" placeholder="https://tuinstitucion.org" /></div>
                     <div class="col-md-5"><label class="form-label small">Texto del enlace al portal</label><input class="form-control" name="portal_label" value="${UI.esc(pp.portal_label || '')}" placeholder="Portal Institucional" /></div>
                     <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Widget desplegable de WhatsApp (opcional)</div></div>
+
+                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Fase 3 · Compra One-Page y Galería de Obras</div></div>
+                    <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="onepage_checkout_enabled" ${pp.onepage_checkout_enabled ? 'checked' : ''} /><span class="form-check-label small fw-semibold">Compra Directa One-Page embebida en portada (paquetes, cuentas y comprobante en una sola pantalla)</span></label></div>
+                    <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="works_enabled" ${pp.works_enabled ? 'checked' : ''} /><span class="form-check-label small fw-semibold">Mostrar sección de Galería de Obras y Transparencia en la tienda</span></label></div>
+                    <div class="col-md-7"><label class="form-label small">Título de la galería de obras</label><input class="form-control" name="works_title" value="${UI.esc(pp.works_title || '')}" placeholder="Galería de Obras y Entregas Ejecutadas" /></div>
+                    <div class="col-md-5"><label class="form-label small">Presupuesto / Meta anual (opcional)</label><input class="form-control" name="works_budget_goal" type="number" step="0.01" min="0" value="${Number(pp.works_budget_goal || 0) || ''}" placeholder="Ej. 84900" /></div>
+                    <div class="col-12"><label class="form-label small">Subtítulo de obras</label><input class="form-control" name="works_subtitle" value="${UI.esc(pp.works_subtitle || '')}" placeholder="Haz clic en cualquier obra para ampliar su ficha y evidencia." /></div>
+                    <div class="col-12"><label class="form-label small">Nota institucional / directiva responsable (opcional)</label><input class="form-control" name="works_note" value="${UI.esc(pp.works_note || '')}" placeholder="Ej. Periodo 2025-2026 · Comité Central de Padres de Familia" /></div>
+
                     <div class="col-md-7">
                       <label class="form-label small">Saludo inicial del menú</label>
                       <input class="form-control" name="wa_greeting" maxlength="180" value="${UI.esc(pp.wa_greeting || '')}" placeholder="¡Hola! ¿En qué te podemos ayudar hoy?" />
@@ -1405,7 +1415,13 @@ window.RifaAdminViews = (function () {
             contributions_show_amounts: fd.get('contributions_show_amounts') === 'on',
             wa_greeting: fd.get('wa_greeting') || '',
             wa_status_text: fd.get('wa_status_text') || '',
-            wa_quick_options: fd.get('wa_quick_options') || ''
+            wa_quick_options: fd.get('wa_quick_options') || '',
+            onepage_checkout_enabled: fd.get('onepage_checkout_enabled') === 'on',
+            works_enabled: fd.get('works_enabled') === 'on',
+            works_title: fd.get('works_title') || '',
+            works_subtitle: fd.get('works_subtitle') || '',
+            works_budget_goal: Number(fd.get('works_budget_goal') || 0),
+            works_note: fd.get('works_note') || ''
           };
           await RifaApi.call('admin.org.update', {
             orgId: org.org_id, name: fd.get('name'), phone: fd.get('phone'),
@@ -1582,6 +1598,145 @@ window.RifaAdminViews = (function () {
             } catch (err) { UI.toast(err.message, true); b.disabled = false; }
           };
         });
+      }
+      /* ---- TAB 7: OBRAS Y TRANSPARENCIA ---- */
+      if (activeTab === 'works' && canAdmin) {
+        const res = await RifaApi.call('admin.works.list', { orgId: org.org_id });
+        if (mySeq !== adminRenderSeq) return;
+        const items = res.items || [];
+        const st = res.stats || { count: 0, activeCount: 0, totalInvested: 0 };
+
+        $body.innerHTML = `
+          <div class="row g-3 mb-4">
+            <div class="col-sm-4"><div class="metric-card admin-metric"><span class="metric-value">${st.count}</span><span class="metric-label">Obras registradas</span></div></div>
+            <div class="col-sm-4"><div class="metric-card admin-metric"><span class="metric-value text-success">${st.activeCount}</span><span class="metric-label">Visibles en tienda</span></div></div>
+            <div class="col-sm-4"><div class="metric-card admin-metric"><span class="metric-value">${fmt(st.totalInvested)}</span><span class="metric-label">Total invertido publicado</span></div></div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-xl-7">
+              <section class="panel-card p-4">
+                <h2 class="h4 mb-3">Obras y entregas ejecutadas (${items.length})</h2>
+                <div class="vstack gap-3">
+                  ${items.map((w) => `
+                    <div class="payment-admin-row">
+                      <div class="d-flex align-items-center gap-3">
+                        ${w.image_url ? `<img src="${UI.esc(w.image_url)}" alt="${UI.esc(w.title)}" style="width:74px;height:56px;object-fit:cover;border-radius:10px;flex:0 0 auto" />` : '<div class="payment-method-logo-placeholder"><i class="bi bi-building-check"></i></div>'}
+                        <div>
+                          <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="badge text-bg-secondary">${UI.esc(w.code_label)}</span>
+                            <strong>${UI.esc(w.title)}</strong>
+                            ${!w.is_active ? '<span class="badge text-bg-warning">Oculta</span>' : ''}
+                          </div>
+                          <div class="small text-secondary">${UI.esc(w.category)} · <strong>${fmt(w.amount, w.currency)}</strong></div>
+                          ${w.description ? `<div class="small text-secondary">${UI.esc(w.description).slice(0, 120)}</div>` : ''}
+                        </div>
+                      </div>
+                      <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-info rounded-pill btn-edit-wk" data-id="${UI.esc(w.work_id)}" title="Editar"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-sm btn-outline-danger rounded-pill btn-del-wk" data-id="${UI.esc(w.work_id)}" title="Eliminar"><i class="bi bi-trash"></i></button>
+                      </div>
+                    </div>`).join('') || '<p class="text-secondary mb-0">Aún no has cargado obras. Agrega la primera desde el formulario y activa el módulo en "Organización y marca".</p>'}
+                </div>
+              </section>
+            </div>
+
+            <div class="col-xl-5">
+              <section class="panel-card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h2 class="h4 mb-0" id="wkFormTitle">Agregar obra / entrega</h2>
+                  <button class="btn btn-sm btn-outline-secondary rounded-pill d-none" id="btnCancelWkEdit" type="button">Cancelar</button>
+                </div>
+                <form id="wkSaveForm" class="row g-2">
+                  <input type="hidden" name="workId" id="wkEditId" value="" />
+                  <div class="col-md-5"><label class="form-label small">Código (opcional)</label><input class="form-control form-control-sm" name="codeLabel" placeholder="Ej. Obra #01" /></div>
+                  <div class="col-md-4"><label class="form-label small">Categoría</label><input class="form-control form-control-sm" name="category" placeholder="Infraestructura" value="Infraestructura" /></div>
+                  <div class="col-md-3"><label class="form-label small">Orden</label><input class="form-control form-control-sm" name="sortOrder" type="number" min="1" value="${items.length + 1}" /></div>
+                  <div class="col-12"><label class="form-label small">Título de la obra o entrega *</label><input class="form-control form-control-sm" name="title" placeholder="Ej. Instalación de 36 retroproyectores" required /></div>
+                  <div class="col-md-6"><label class="form-label small">Monto invertido (${UI.esc(org.currency)})</label><input class="form-control form-control-sm" name="amount" type="number" step="0.01" min="0" placeholder="970.00" /></div>
+                  <div class="col-md-6 d-flex align-items-end pb-1">
+                    <label class="form-check"><input class="form-check-input" type="checkbox" name="isActive" checked /><span class="form-check-label small">Visible en la tienda</span></label>
+                  </div>
+                  <div class="col-12"><label class="form-label small">Descripción / detalle técnico</label><textarea class="form-control form-control-sm" name="description" rows="3" placeholder="Renovación integral de estructura metálica, cielo raso e iluminación LED…"></textarea></div>
+                  <div class="col-12"><label class="form-label small">Foto de la obra (recomendado)</label><input class="form-control form-control-sm" id="wkPhotoFile" type="file" accept="image/*" /></div>
+                  <div class="col-12"><label class="form-label small">URL video / acta de entrega (opcional)</label><input class="form-control form-control-sm" name="evidenceUrl" type="url" placeholder="https://..." /></div>
+                  <div class="col-12 mt-3"><button id="btnSaveWk" class="btn btn-success rounded-pill w-100" type="submit">Guardar obra</button></div>
+                </form>
+              </section>
+            </div>
+          </div>`;
+
+        const wkForm = document.getElementById('wkSaveForm');
+        const btnCancel = document.getElementById('btnCancelWkEdit');
+        btnCancel.onclick = () => {
+          wkForm.reset();
+          document.getElementById('wkEditId').value = '';
+          document.getElementById('wkFormTitle').textContent = 'Agregar obra / entrega';
+          document.getElementById('btnSaveWk').textContent = 'Guardar obra';
+          btnCancel.classList.add('d-none');
+        };
+
+        $body.querySelectorAll('.btn-edit-wk').forEach((b) => {
+          b.onclick = () => {
+            const w = items.find((x) => x.work_id === b.dataset.id);
+            if (!w) return;
+            document.getElementById('wkEditId').value = w.work_id;
+            wkForm.codeLabel.value = w.code_label || '';
+            wkForm.category.value = w.category || '';
+            wkForm.sortOrder.value = w.sort_order || 1;
+            wkForm.title.value = w.title || '';
+            wkForm.amount.value = w.amount || '';
+            wkForm.isActive.checked = w.is_active !== false;
+            wkForm.description.value = w.description || '';
+            wkForm.evidenceUrl.value = w.evidence_url || '';
+            document.getElementById('wkFormTitle').textContent = 'Editar obra / entrega';
+            document.getElementById('btnSaveWk').textContent = 'Actualizar obra';
+            btnCancel.classList.remove('d-none');
+            wkForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          };
+        });
+
+        $body.querySelectorAll('.btn-del-wk').forEach((b) => {
+          b.onclick = async () => {
+            if (!confirm('¿Eliminar esta obra de la galería?')) return;
+            await RifaApi.call('admin.work.delete', { orgId: org.org_id, workId: b.dataset.id });
+            UI.toast('Obra eliminada.');
+            if (mySeq === adminRenderSeq) renderAdminPanel(UI, 'works');
+          };
+        });
+
+        wkForm.onsubmit = async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('btnSaveWk');
+          btn.disabled = true;
+          try {
+            const fd = new FormData(wkForm);
+            let imageFileId = '';
+            const f = document.getElementById('wkPhotoFile').files[0];
+            if (f) {
+              const enc = await RifaApi.fileToOptimizedBase64(f);
+              imageFileId = (await RifaApi.call('admin.media.upload', { orgId: org.org_id, category: 'gallery', ...enc })).fileId;
+            }
+            await RifaApi.call('admin.work.save', {
+              orgId: org.org_id,
+              workId: fd.get('workId') || '',
+              codeLabel: fd.get('codeLabel') || '',
+              category: fd.get('category') || 'Infraestructura',
+              sortOrder: Number(fd.get('sortOrder') || 1),
+              title: fd.get('title'),
+              amount: Number(fd.get('amount') || 0),
+              description: fd.get('description') || '',
+              evidenceUrl: fd.get('evidenceUrl') || '',
+              isActive: fd.get('isActive') === 'on',
+              imageFileId
+            });
+            UI.toast(fd.get('workId') ? 'Obra actualizada.' : 'Obra guardada.');
+            if (mySeq === adminRenderSeq) renderAdminPanel(UI, 'works');
+          } catch (err) {
+            UI.toast(err.message, true);
+            btn.disabled = false;
+          }
+        };
       }
     } catch (err) {
       if (mySeq !== adminRenderSeq) return;
