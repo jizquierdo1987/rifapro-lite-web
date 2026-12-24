@@ -141,24 +141,9 @@ window.RifaPublicViews = (function () {
   }
 
   function renderWaFloat(org, raffle) {
-    const slot = document.getElementById('wa-float-slot');
-    if (!slot) return;
-    const raw = (raffle && raffle.whatsapp) || org?.phone || '';
-    const digits = String(raw).replace(/\D/g, '');
-    if (!digits) { slot.innerHTML = ''; return; }
-    const msg = encodeURIComponent(
-      I18n.getLang(org) === 'pt'
-        ? `Olá ${org.name}, preciso de ajuda sobre ${raffle ? raffle.title : 'a campanha'}.`
-        : `Hola ${org.name}, necesito ayuda con ${raffle ? raffle.title : 'la actividad'}.`
-    );
-    slot.innerHTML = `
-      <a href="https://wa.me/${digits}?text=${msg}" class="whatsapp-float" target="_blank" rel="noopener noreferrer">
-        <span class="whatsapp-float-copy">
-          <small>${I18n.t(org, 'helpSmall')}</small>
-          <strong>${I18n.t(org, 'helpStrong')}</strong>
-        </span>
-        <span class="whatsapp-float-icon"><i class="bi bi-whatsapp"></i></span>
-      </a>`;
+    if (window.RifaUI && window.RifaUI.renderTenantWa) {
+      window.RifaUI.renderTenantWa(org, raffle);
+    }
   }
 
   function publicNav(UI, org, customDomain) {

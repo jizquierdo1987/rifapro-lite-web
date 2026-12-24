@@ -66,6 +66,136 @@
     if (wa) wa.innerHTML = '';
   }
 
+  let waGlobalBound = false;
+
+  function bindWaGlobalEvents() {
+    if (waGlobalBound) return;
+    waGlobalBound = true;
+    document.addEventListener('click', (e) => {
+      const widget = document.querySelector('#wa-float-slot .wa-widget');
+      if (!widget) return;
+      const trigger = e.target.closest('.wa-trigger');
+      if (trigger) {
+        const next = !widget.classList.contains('is-open');
+        widget.classList.toggle('is-open', next);
+        trigger.setAttribute('aria-expanded', next ? 'true' : 'false');
+        return;
+      }
+      if (e.target.closest('.wa-close') || e.target.closest('.wa-option') || !e.target.closest('.wa-widget')) {
+        widget.classList.remove('is-open');
+        const btn = widget.querySelector('.wa-trigger');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const widget = document.querySelector('#wa-float-slot .wa-widget');
+      if (!widget) return;
+      widget.classList.remove('is-open');
+      const btn = widget.querySelector('.wa-trigger');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  function renderWaWidget({ phone, title, statusText, greeting, options = [], triggerLabel = 'WhatsApp' }) {
+    const slot = document.getElementById('wa-float-slot');
+    if (!slot) return;
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) { slot.innerHTML = ''; return; }
+    bindWaGlobalEvents();
+
+    slot.innerHTML = `
+      <div class="wa-widget">
+        <div class="wa-panel" role="dialog" aria-label="${esc(title)}">
+          <div class="wa-panel-head">
+            <div>
+              <strong>${esc(title)}</strong>
+              <span class="wa-status"><span class="wa-dot"></span>${esc(statusText)}</span>
+            </div>
+            <button type="button" class="wa-close" aria-label="Cerrar">&times;</button>
+          </div>
+          <div class="wa-panel-body">
+            <p class="wa-greeting">${esc(greeting)}</p>
+            <div class="wa-options">
+              ${options.map((opt) => `
+                <a class="wa-option" href="https://wa.me/${digits}?text=${encodeURIComponent(opt.text)}" target="_blank" rel="noopener noreferrer">
+                  <span>${esc(opt.label)}</span>
+                  <i class="bi bi-arrow-up-right"></i>
+                </a>`).join('')}
+            </div>
+          </div>
+        </div>
+        <button type="button" class="wa-trigger" aria-expanded="false" aria-label="${esc(triggerLabel)}" title="${esc(triggerLabel)}">
+          <i class="bi bi-whatsapp"></i>
+        </button>
+      </div>`;
+  }
+
+  function renderPlatformWa() {
+    const phone = window.RIFAPRO_CONFIG?.PLATFORM_WHATSAPP || '';
+    renderWaWidget({
+      phone,
+      title: 'RifaPro · Contacto directo',
+      statusText: 'En línea por WhatsApp',
+      greeting: '¡Hola! ¿En qué te podemos ayudar hoy?',
+      triggerLabel: 'Abrir menú de WhatsApp',
+      options: [
+        {
+          label: 'Solicitar demo / activar mi tienda',
+          text: 'Hola AppNexo, quiero solicitar una demo y activar mi propia tienda en RifaPro Lite.'
+        },
+        {
+          label: 'Cotizar plan comercial o institucional',
+          text: 'Hola AppNexo, quiero conocer los planes y precios de RifaPro Lite para organizar rifas.'
+        },
+        {
+          label: 'Rifa para colegio o fundación',
+          text: 'Hola AppNexo, me interesa el modo institucional de RifaPro Lite para un colegio o fundación.'
+        },
+        {
+          label: 'Escribir mensaje directo',
+          text: 'Hola AppNexo, tengo una consulta sobre RifaPro Lite.'
+        }
+      ]
+    });
+  }
+
+  function renderTenantWa(org, raffle) {
+    const rawPhone = (raffle && raffle.whatsapp) || org?.phone || '';
+    const isPt = I18n.getLang(org) === 'pt';
+    const refTitle = raffle?.title || (isPt ? 'a campanha' : 'la actividad');
+    const pp = org?.publicProfile || {};
+
+    const options = isPt ? [
+      { label: 'Como comprar bilhetes', text: `Olá ${org.name}, quero saber como comprar bilhetes para ${refTitle}.` },
+      { label: 'Validar pagamento / comprovante', text: `Olá ${org.name}, já fiz meu pagamento para ${refTitle} e preciso validar meu comprovante.` },
+      { label: 'Consultar meus bilhetes', text: `Olá ${org.name}, preciso de ajuda para consultar meus bilhetes em ${refTitle}.` }
+    ] : [
+      { label: '¿Cómo comprar boletos?', text: `Hola ${org.name}, quiero saber cómo comprar boletos para ${refTitle}.` },
+      { label: 'Enviar o validar comprobante', text: `Hola ${org.name}, ya realicé mi pago para ${refTitle} y necesito validar mi comprobante.` },
+      { label: 'Consultar mis boletos', text: `Hola ${org.name}, necesito ayuda para consultar mis boletos en ${refTitle}.` }
+    ];
+
+    if (pp.contributions_enabled) {
+      options.push(isPt
+        ? { label: 'Apoio direto / Patrocínio', text: `Olá ${org.name}, quero informações sobre apoio direto para ${org.name}.` }
+        : { label: 'Aportes directos / Auspicios', text: `Hola ${org.name}, quiero consultar sobre aportes directos para ${org.name}.` });
+    }
+
+    options.push(isPt
+      ? { label: 'Enviar mensagem direta', text: `Olá ${org.name}, preciso de ajuda sobre ${refTitle}.` }
+      : { label: 'Escribir mensaje directo', text: `Hola ${org.name}, necesito ayuda con ${refTitle}.` });
+
+    renderWaWidget({
+      phone: rawPhone,
+      title: `${org.name} · ${isPt ? 'Atendimento' : 'Contacto directo'}`,
+      statusText: isPt ? 'Online no WhatsApp' : 'En línea por WhatsApp',
+      greeting: isPt ? 'Olá! Como podemos ajudar hoje?' : '¡Hola! ¿En qué te podemos ayudar hoy?',
+      triggerLabel: I18n.t(org, 'helpStrong'),
+      options
+    });
+  }
+
   function applyBrand(org) {
     const b = org?.brand || {};
     const primary = b.primary || '#28d17c';
@@ -275,7 +405,8 @@
   const UI = {
     $app, esc, toast, openModal, closeModal, copyText, showSpinner,
     clearTimers, setTimer, applyPlatformShell, applyBrand,
-    renderHeader, renderFooter, navigate, logout
+    renderHeader, renderFooter, renderWaWidget, renderPlatformWa, renderTenantWa,
+    navigate, logout
   };
   window.RifaUI = UI;
 
@@ -318,6 +449,10 @@
     const Pub = window.RifaPublicViews;
     const Adm = window.RifaAdminViews;
     const Mfa = window.RifaMfaUI;
+    const showPlatformHome = () => {
+      Pub.renderPlatformHome(UI);
+      renderPlatformWa();
+    };
 
     if (path === '/login') return Pub.renderLogin(UI);
     if (path === '/mfa/configurar') return Mfa.renderMfaSetup(UI);
@@ -336,7 +471,7 @@
       else if (path === '/privacidad') await Pub.renderLegal(UI, { domain, docType: 'privacidad', customDomainMode: true });
       else if (path === '/cookies') await Pub.renderLegal(UI, { domain, docType: 'cookies', customDomainMode: true });
       else if (/^\/pedido\/([^/]+)$/.test(path)) await Pub.renderOrder(UI, { domain, orderCode: decodeURIComponent(path.match(/^\/pedido\/([^/]+)$/)[1]), customDomainMode: true });
-      else Pub.renderPlatformHome(UI);
+      else showPlatformHome();
     } else {
       const mOrg = path.match(/^\/o\/([^/]+)(?:\/(.*))?$/);
       if (mOrg) {
@@ -350,9 +485,9 @@
         else if (rest === 'privacidad') await Pub.renderLegal(UI, { orgSlug, docType: 'privacidad', customDomainMode: false });
         else if (rest === 'cookies') await Pub.renderLegal(UI, { orgSlug, docType: 'cookies', customDomainMode: false });
         else if (/^pedido\/([^/]+)$/.test(rest)) await Pub.renderOrder(UI, { orgSlug, orderCode: decodeURIComponent(rest.match(/^pedido\/([^/]+)$/)[1]), customDomainMode: false });
-        else Pub.renderPlatformHome(UI);
+        else showPlatformHome();
       } else {
-        Pub.renderPlatformHome(UI);
+        showPlatformHome();
       }
     }
 

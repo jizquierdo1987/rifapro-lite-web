@@ -6,5 +6,6 @@ window.RIFAPRO_CONFIG = {
     'localhost',
     '127.0.0.1'
   ],
-  BRAND_NAME: 'RifaPro Lite · AppNexo'
+  BRAND_NAME: 'RifaPro Lite · AppNexo',
+  PLATFORM_WHATSAPP: '593996782515'
 };

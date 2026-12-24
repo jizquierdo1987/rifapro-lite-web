@@ -2634,3 +2634,191 @@ html[data-platform-theme="light"] body.platform-shell code {
   background: color-mix(in srgb, var(--brand-primary, #28d17c) 8%, var(--brand-surface, #132019) 92%);
   font-size: .85rem;
 }
+/* =========================================================
+   V4.1 — WIDGET DESPLEGABLE DE WHATSAPP (PLATAFORMA + TIENDAS)
+   ========================================================= */
+.wa-widget {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 1060;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.wa-trigger {
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #25d366;
+  color: #ffffff;
+  font-size: 1.75rem;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 6px rgba(37, 211, 102, .22),
+    0 14px 32px rgba(0, 0, 0, .34);
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.wa-trigger:hover {
+  background: #20bd5a;
+  transform: translateY(-2px) scale(1.03);
+  box-shadow:
+    0 0 0 8px rgba(37, 211, 102, .28),
+    0 18px 36px rgba(0, 0, 0, .38);
+}
+
+.wa-panel {
+  width: min(332px, calc(100vw - 28px));
+  border-radius: 1.2rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .12);
+  background: #121a16;
+  color: #f3f7f4;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .42);
+  opacity: 0;
+  transform: translateY(12px) scale(.96);
+  transform-origin: bottom right;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+}
+
+.wa-widget.is-open .wa-panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.wa-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  background: #175c43;
+  color: #ffffff;
+}
+
+.wa-panel-head strong {
+  display: block;
+  font-size: .95rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff !important;
+}
+
+.wa-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: .76rem;
+  color: rgba(255, 255, 255, .86);
+}
+
+.wa-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, .25);
+}
+
+.wa-close {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, .82);
+  font-size: 1.45rem;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+.wa-close:hover { color: #ffffff; }
+
+.wa-panel-body {
+  padding: 14px 16px 16px;
+  max-height: min(62vh, 380px);
+  overflow-y: auto;
+}
+
+.wa-greeting {
+  margin: 0 0 12px;
+  font-size: .88rem;
+  color: rgba(243, 247, 244, .76);
+}
+
+.wa-options {
+  display: grid;
+  gap: 8px;
+}
+
+.wa-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .045);
+  color: #f3f7f4 !important;
+  text-decoration: none;
+  font-size: .88rem;
+  font-weight: 700;
+  transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+}
+
+.wa-option i {
+  font-size: .85rem;
+  opacity: .72;
+  flex: 0 0 auto;
+}
+
+.wa-option:hover {
+  border-color: #25d366;
+  background: rgba(37, 211, 102, .12);
+  transform: translateX(2px);
+}
+
+/* Adaptación automática a modo claro (plataforma o tienda de superficie clara) */
+html[data-platform-theme="light"] body.platform-shell .wa-panel,
+.public-brand-shell.brand-surface-light .wa-panel {
+  background: #ffffff;
+  color: #101713;
+  border-color: rgba(16, 28, 20, .12);
+  box-shadow: 0 24px 55px rgba(15, 35, 24, .18);
+}
+
+html[data-platform-theme="light"] body.platform-shell .wa-greeting,
+.public-brand-shell.brand-surface-light .wa-greeting {
+  color: #4f5e55;
+}
+
+html[data-platform-theme="light"] body.platform-shell .wa-option,
+.public-brand-shell.brand-surface-light .wa-option {
+  background: #f5f7f6;
+  border-color: rgba(16, 28, 20, .10);
+  color: #101713 !important;
+}
+
+html[data-platform-theme="light"] body.platform-shell .wa-option:hover,
+.public-brand-shell.brand-surface-light .wa-option:hover {
+  background: #ebf9f0;
+  border-color: #25d366;
+}
+
+@media (max-width: 991.98px) {
+  body.has-mobile-cta .wa-widget { bottom: 82px; }
+}
+
+@media (max-width: 575.98px) {
+  .wa-widget { right: 14px; bottom: 14px; }
+  .wa-trigger { width: 54px; height: 54px; font-size: 1.6rem; }
+}
