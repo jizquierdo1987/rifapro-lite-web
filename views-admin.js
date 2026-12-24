@@ -1265,9 +1265,7 @@ window.RifaAdminViews = (function () {
                     <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="contributions_show_amounts" ${pp.contributions_show_amounts !== false ? 'checked' : ''} /><span class="form-check-label small">Mostrar el monto de cada aporte y el total recaudado en el muro público</span></label></div>
                     <div class="col-md-7"><label class="form-label small">URL Portal Institucional externo (opcional, enlace en cabecera)</label><input class="form-control" name="portal_url" value="${UI.esc(pp.portal_url || '')}" placeholder="https://tuinstitucion.org" /></div>
                     <div class="col-md-5"><label class="form-label small">Texto del enlace al portal</label><input class="form-control" name="portal_label" value="${UI.esc(pp.portal_label || '')}" placeholder="Portal Institucional" /></div>
-                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Widget desplegable de WhatsApp (opcional)</div></div>
-
-                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Fase 3 · Compra One-Page y Galería de Obras</div></div>
+                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Compra One-Page y Galería de Obras</div></div>
                     <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="onepage_checkout_enabled" ${pp.onepage_checkout_enabled ? 'checked' : ''} /><span class="form-check-label small fw-semibold">Compra Directa One-Page embebida en portada (paquetes, cuentas y comprobante en una sola pantalla)</span></label></div>
                     <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" name="works_enabled" ${pp.works_enabled ? 'checked' : ''} /><span class="form-check-label small fw-semibold">Mostrar sección de Galería de Obras y Transparencia en la tienda</span></label></div>
                     <div class="col-md-7"><label class="form-label small">Título de la galería de obras</label><input class="form-control" name="works_title" value="${UI.esc(pp.works_title || '')}" placeholder="Galería de Obras y Entregas Ejecutadas" /></div>
@@ -1275,6 +1273,7 @@ window.RifaAdminViews = (function () {
                     <div class="col-12"><label class="form-label small">Subtítulo de obras</label><input class="form-control" name="works_subtitle" value="${UI.esc(pp.works_subtitle || '')}" placeholder="Haz clic en cualquier obra para ampliar su ficha y evidencia." /></div>
                     <div class="col-12"><label class="form-label small">Nota institucional / directiva responsable (opcional)</label><input class="form-control" name="works_note" value="${UI.esc(pp.works_note || '')}" placeholder="Ej. Periodo 2025-2026 · Comité Central de Padres de Familia" /></div>
 
+                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Widget desplegable de WhatsApp (opcional)</div></div>
                     <div class="col-md-7">
                       <label class="form-label small">Saludo inicial del menú</label>
                       <input class="form-control" name="wa_greeting" maxlength="180" value="${UI.esc(pp.wa_greeting || '')}" placeholder="¡Hola! ¿En qué te podemos ayudar hoy?" />
