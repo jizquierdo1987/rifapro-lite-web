@@ -884,8 +884,8 @@ window.RifaPublicViews = (function () {
           <div class="container py-lg-4">
             <div class="platform-section-heading text-center mx-auto">
               <span class="platform-kicker">PRUÉBALO TÚ MISMO</span>
-              <h2>Tiendas reales operando ahora mismo</h2>
-              <p>Explora la velocidad de carga, el proceso de compra móvil y el verificador oficial en ambos modos.</p>
+              <h2>Demos interactivas en vivo</h2>
+              <p>Recorre la experiencia de compra móvil, la velocidad de carga y el verificador oficial en ambos modos.</p>
             </div>
 
             <div class="row g-4 mt-4 justify-content-center">
