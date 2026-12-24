@@ -1048,6 +1048,9 @@ window.RifaPublicViews = (function () {
                 <a class="btn btn-success btn-lg rounded-pill px-5" href="${waHref('Hola AppNexo, quiero agendar una demo personalizada de RifaPro Lite.')}" target="_blank" rel="noopener">
                   <i class="bi bi-whatsapp me-2"></i>Hablar por WhatsApp
                 </a>
+                <a class="btn btn-outline-light btn-lg rounded-pill px-4" href="mailto:${UI.esc(window.RIFAPRO_CONFIG?.PLATFORM_EMAIL || 'contact@appnexo.dev')}?subject=${encodeURIComponent('Cotización RifaPro Lite')}">
+                  <i class="bi bi-envelope me-2"></i>Cotizar por correo
+                </a>
                 <a class="btn btn-outline-light btn-lg rounded-pill px-4" href="https://appnexo.dev" target="_blank" rel="noopener">
                   Conocer AppNexo <i class="bi bi-arrow-up-right ms-1"></i>
                 </a>

@@ -417,6 +417,7 @@
             <a class="footer-link ms-0" href="/#demos" data-link>Demos</a>
             <a class="footer-link ms-0" href="/#planes" data-link>Planes</a>
             <a class="footer-link ms-0" href="/login" data-link>Ingresar</a>
+            <a class="footer-link ms-0" href="mailto:${esc(window.RIFAPRO_CONFIG?.PLATFORM_EMAIL || 'contact@appnexo.dev')}">${esc(window.RIFAPRO_CONFIG?.PLATFORM_EMAIL || 'contact@appnexo.dev')}</a>
           </div>
         </div>
       </footer>`;

@@ -7,5 +7,6 @@ window.RIFAPRO_CONFIG = {
     '127.0.0.1'
   ],
   BRAND_NAME: 'RifaPro Lite · AppNexo',
+  PLATFORM_EMAIL: 'contact@appnexo.dev',
   PLATFORM_WHATSAPP: '593996782515'
 };
