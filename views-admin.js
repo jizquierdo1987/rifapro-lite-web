@@ -1264,6 +1264,20 @@ window.RifaAdminViews = (function () {
                     <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" name="contributions_show_amounts" ${pp.contributions_show_amounts !== false ? 'checked' : ''} /><span class="form-check-label small">Mostrar el monto de cada aporte y el total recaudado en el muro público</span></label></div>
                     <div class="col-md-7"><label class="form-label small">URL Portal Institucional externo (opcional, enlace en cabecera)</label><input class="form-control" name="portal_url" value="${UI.esc(pp.portal_url || '')}" placeholder="https://tuinstitucion.org" /></div>
                     <div class="col-md-5"><label class="form-label small">Texto del enlace al portal</label><input class="form-control" name="portal_label" value="${UI.esc(pp.portal_label || '')}" placeholder="Portal Institucional" /></div>
+                    <div class="col-12"><hr /><div class="small fw-bold text-success text-uppercase">Widget desplegable de WhatsApp (opcional)</div></div>
+                    <div class="col-md-7">
+                      <label class="form-label small">Saludo inicial del menú</label>
+                      <input class="form-control" name="wa_greeting" maxlength="180" value="${UI.esc(pp.wa_greeting || '')}" placeholder="¡Hola! ¿En qué te podemos ayudar hoy?" />
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label small">Estado / horario en cabecera</label>
+                      <input class="form-control" name="wa_status_text" maxlength="70" value="${UI.esc(pp.wa_status_text || '')}" placeholder="En línea por WhatsApp" />
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label small">Preguntas rápidas (una por línea, máx. 6)</label>
+                      <textarea class="form-control" name="wa_quick_options" rows="4" placeholder="¿Cómo comprar boletos?&#10;Enviar o validar comprobante&#10;Consultar mis boletos&#10;Escribir mensaje directo">${UI.esc(pp.wa_quick_options || '')}</textarea>
+                      <div class="form-text">Si lo dejas vacío se usan las opciones predeterminadas. Opcional: usa <code>Botón | Mensaje exacto</code> para definir un texto distinto al enviarlo (admite <code>{rifa}</code> y <code>{marca}</code>).</div>
+                    </div>
                   </div>
                   <button class="btn btn-success rounded-pill px-4 mt-4" type="submit"><i class="bi bi-save me-1"></i>Guardar marca</button>
                 </section>
@@ -1388,7 +1402,10 @@ window.RifaAdminViews = (function () {
             contributions_title: fd.get('contributions_title') || '',
             contributions_subtitle: fd.get('contributions_subtitle') || '',
             contributions_affiliation_label: fd.get('contributions_affiliation_label') || '',
-            contributions_show_amounts: fd.get('contributions_show_amounts') === 'on'
+            contributions_show_amounts: fd.get('contributions_show_amounts') === 'on',
+            wa_greeting: fd.get('wa_greeting') || '',
+            wa_status_text: fd.get('wa_status_text') || '',
+            wa_quick_options: fd.get('wa_quick_options') || ''
           };
           await RifaApi.call('admin.org.update', {
             orgId: org.org_id, name: fd.get('name'), phone: fd.get('phone'),

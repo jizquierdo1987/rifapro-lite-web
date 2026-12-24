@@ -166,31 +166,56 @@
     const refTitle = raffle?.title || (isPt ? 'a campanha' : 'la actividad');
     const pp = org?.publicProfile || {};
 
-    const options = isPt ? [
-      { label: 'Como comprar bilhetes', text: `Olá ${org.name}, quero saber como comprar bilhetes para ${refTitle}.` },
-      { label: 'Validar pagamento / comprovante', text: `Olá ${org.name}, já fiz meu pagamento para ${refTitle} e preciso validar meu comprovante.` },
-      { label: 'Consultar meus bilhetes', text: `Olá ${org.name}, preciso de ajuda para consultar meus bilhetes em ${refTitle}.` }
-    ] : [
-      { label: '¿Cómo comprar boletos?', text: `Hola ${org.name}, quiero saber cómo comprar boletos para ${refTitle}.` },
-      { label: 'Enviar o validar comprobante', text: `Hola ${org.name}, ya realicé mi pago para ${refTitle} y necesito validar mi comprobante.` },
-      { label: 'Consultar mis boletos', text: `Hola ${org.name}, necesito ayuda para consultar mis boletos en ${refTitle}.` }
-    ];
+    const customLines = String(pp.wa_quick_options || '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 6);
 
-    if (pp.contributions_enabled) {
-      options.push(isPt
-        ? { label: 'Apoio direto / Patrocínio', text: `Olá ${org.name}, quero informações sobre apoio direto para ${org.name}.` }
-        : { label: 'Aportes directos / Auspicios', text: `Hola ${org.name}, quiero consultar sobre aportes directos para ${org.name}.` });
+    let options = [];
+
+    if (customLines.length) {
+      options = customLines.map((line) => {
+        const sep = line.indexOf('|');
+        const label = (sep >= 0 ? line.slice(0, sep) : line).trim();
+        const rawText = (sep >= 0 ? line.slice(sep + 1) : '').trim();
+        const fallbackText = isPt
+          ? `Olá ${org.name}, ${label} (${refTitle}).`
+          : `Hola ${org.name}, ${label} (${refTitle}).`;
+        const text = (rawText || fallbackText)
+          .replace(/\{rifa\}/gi, refTitle)
+          .replace(/\{marca\}/gi, org.name || '');
+        return { label, text };
+      }).filter((o) => o.label);
     }
 
-    options.push(isPt
-      ? { label: 'Enviar mensagem direta', text: `Olá ${org.name}, preciso de ajuda sobre ${refTitle}.` }
-      : { label: 'Escribir mensaje directo', text: `Hola ${org.name}, necesito ayuda con ${refTitle}.` });
+    if (!options.length) {
+      options = isPt ? [
+        { label: 'Como comprar bilhetes', text: `Olá ${org.name}, quero saber como comprar bilhetes para ${refTitle}.` },
+        { label: 'Validar pagamento / comprovante', text: `Olá ${org.name}, já fiz meu pagamento para ${refTitle} e preciso validar meu comprovante.` },
+        { label: 'Consultar meus bilhetes', text: `Olá ${org.name}, preciso de ajuda para consultar meus bilhetes em ${refTitle}.` }
+      ] : [
+        { label: '¿Cómo comprar boletos?', text: `Hola ${org.name}, quiero saber cómo comprar boletos para ${refTitle}.` },
+        { label: 'Enviar o validar comprobante', text: `Hola ${org.name}, ya realicé mi pago para ${refTitle} y necesito validar mi comprobante.` },
+        { label: 'Consultar mis boletos', text: `Hola ${org.name}, necesito ayuda para consultar mis boletos en ${refTitle}.` }
+      ];
+
+      if (pp.contributions_enabled) {
+        options.push(isPt
+          ? { label: 'Apoio direto / Patrocínio', text: `Olá ${org.name}, quero informações sobre apoio direto para ${org.name}.` }
+          : { label: 'Aportes directos / Auspicios', text: `Hola ${org.name}, quiero consultar sobre aportes directos para ${org.name}.` });
+      }
+
+      options.push(isPt
+        ? { label: 'Enviar mensagem direta', text: `Olá ${org.name}, preciso de ajuda sobre ${refTitle}.` }
+        : { label: 'Escribir mensaje directo', text: `Hola ${org.name}, necesito ayuda con ${refTitle}.` });
+    }
 
     renderWaWidget({
       phone: rawPhone,
       title: `${org.name} · ${isPt ? 'Atendimento' : 'Contacto directo'}`,
-      statusText: isPt ? 'Online no WhatsApp' : 'En línea por WhatsApp',
-      greeting: isPt ? 'Olá! Como podemos ajudar hoje?' : '¡Hola! ¿En qué te podemos ayudar hoy?',
+      statusText: pp.wa_status_text || (isPt ? 'Online no WhatsApp' : 'En línea por WhatsApp'),
+      greeting: pp.wa_greeting || (isPt ? 'Olá! Como podemos ajudar hoje?' : '¡Hola! ¿En qué te podemos ayudar hoy?'),
       triggerLabel: I18n.t(org, 'helpStrong'),
       options
     });
