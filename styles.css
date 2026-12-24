@@ -3009,3 +3009,143 @@ html[data-platform-theme="light"] body.platform-shell .wa-option:hover,
 .public-brand-shell main > section > .container .storefront-progress-card .storefront-kicker {
   color: color-mix(in srgb, var(--brand-surface-contrast) 88%, transparent 12%) !important;
 }
+
+/* =========================================================
+   V4.4 — LANDING COMERCIAL RIFAPRO (MODOS, DEMOS, PLANES, FAQ)
+   ========================================================= */
+.platform-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: .34rem .8rem;
+  border-radius: 999px;
+  font-size: .72rem;
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  background: rgba(40, 209, 124, .14);
+  border: 1px solid rgba(40, 209, 124, .34);
+  color: #8af3b7;
+}
+.platform-badge-pill.is-gold {
+  background: rgba(242, 204, 22, .14);
+  border-color: rgba(242, 204, 22, .4);
+  color: #fde047;
+}
+.platform-mode-card,
+.platform-demo-card,
+.platform-tier-card {
+  padding: 1.85rem;
+  border-radius: 1.45rem;
+  border: 1px solid rgba(255, 255, 255, .11);
+  background: linear-gradient(155deg, rgba(20, 32, 25, .92), rgba(10, 18, 14, .95));
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .28);
+  transition: transform .18s ease, border-color .18s ease;
+}
+.platform-mode-card:hover,
+.platform-demo-card:hover,
+.platform-tier-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(40, 209, 124, .45);
+}
+.platform-mode-card.is-featured,
+.platform-tier-card.is-featured {
+  border: 1.5px solid rgba(40, 209, 124, .65);
+  box-shadow: 0 26px 70px rgba(40, 209, 124, .14);
+}
+.platform-demo-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+}
+.platform-tier-price {
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: -.03em;
+  color: #28d17c;
+}
+.platform-check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: .7rem;
+  font-size: .92rem;
+  color: rgba(255, 255, 255, .82);
+}
+.platform-check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: .6rem;
+  line-height: 1.45;
+}
+.platform-check-list i {
+  color: #28d17c;
+  margin-top: .15rem;
+  flex: 0 0 auto;
+}
+.platform-faq-item {
+  border-radius: 1.1rem;
+  border: 1px solid rgba(255, 255, 255, .10);
+  background: rgba(255, 255, 255, .03);
+  overflow: hidden;
+}
+.platform-faq-item summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 800;
+  font-size: 1rem;
+}
+.platform-faq-item summary::-webkit-details-marker { display: none; }
+.platform-faq-item summary i {
+  color: #28d17c;
+  transition: transform .2s ease;
+  flex: 0 0 auto;
+}
+.platform-faq-item[open] summary i { transform: rotate(180deg); }
+.platform-faq-item p {
+  margin: 0;
+  padding: 0 1.35rem 1.2rem;
+  color: rgba(255, 255, 255, .68);
+  font-size: .94rem;
+  line-height: 1.6;
+}
+
+/* Adaptación a modo claro de la plataforma */
+html[data-platform-theme="light"] body.platform-shell .platform-badge-pill {
+  background: rgba(20, 118, 69, .10);
+  border-color: rgba(20, 118, 69, .28);
+  color: #147645;
+}
+html[data-platform-theme="light"] body.platform-shell .platform-badge-pill.is-gold {
+  background: rgba(180, 128, 0, .12);
+  border-color: rgba(180, 128, 0, .34);
+  color: #8a6200;
+}
+html[data-platform-theme="light"] body.platform-shell .platform-mode-card,
+html[data-platform-theme="light"] body.platform-shell .platform-demo-card,
+html[data-platform-theme="light"] body.platform-shell .platform-tier-card,
+html[data-platform-theme="light"] body.platform-shell .platform-faq-item {
+  background: linear-gradient(145deg, #ffffff, #eef5f0);
+  border-color: rgba(10, 28, 18, .12);
+  box-shadow: 0 20px 55px rgba(20, 45, 31, .09);
+  color: #101713;
+}
+html[data-platform-theme="light"] body.platform-shell .platform-mode-card.is-featured,
+html[data-platform-theme="light"] body.platform-shell .platform-tier-card.is-featured {
+  border-color: rgba(20, 118, 69, .55);
+}
+html[data-platform-theme="light"] body.platform-shell .platform-tier-price {
+  color: #147645;
+}
+html[data-platform-theme="light"] body.platform-shell .platform-check-list,
+html[data-platform-theme="light"] body.platform-shell .platform-faq-item p {
+  color: #46574e;
+}

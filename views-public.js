@@ -664,51 +664,157 @@ window.RifaPublicViews = (function () {
   }
   /* ==================== 1. LANDING DE PLATAFORMA ==================== */
 
+  /* ==================== 1. LANDING COMERCIAL DE PLATAFORMA ==================== */
+
   function renderPlatformHome(UI) {
     UI.applyPlatformShell();
     UI.renderHeader({ mode: 'platform' });
     UI.renderFooter({ mode: 'platform' });
 
+    const waPhone = String(window.RIFAPRO_CONFIG?.PLATFORM_WHATSAPP || '').replace(/\D/g, '');
+    const waHref = (msg) => waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+      : '/login';
+
     const features = [
-      ['bi-ticket-perforated', 'Boletos en JSON atómico', 'Reservas seguras, selección manual o aleatoria sin colisiones y costo de servidor $0.'],
-      ['bi-palette2', 'White-label real', 'Logo, paleta completa con contraste automático y tienda independiente por organizador.'],
-      ['bi-globe-americas', 'Multipaís y multimoneda', 'Listo para Ecuador, República Dominicana, Colombia, Perú, México, Brasil (PT-BR + PIX), Chile y EE. UU.'],
-      ['bi-people', 'Equipos y roles', 'Owner, administrador, operador y solo lectura aislados por organización.'],
-      ['bi-shield-lock', 'Seguridad MFA + Step-Up', 'Autenticador TOTP obligatorio, consulta protegida y comprobantes privados.'],
-      ['bi-stars', 'Premios instantáneos SHA-256', 'Números sellados criptográficamente antes de abrir ventas, tachado automático ¡SALIÓ! y evidencia pública.']
+      ['bi-lightning-charge', 'Velocidad en milisegundos', 'Caché perimetral en Cloudflare y carga instantánea preparada para picos de tráfico desde anuncios de Instagram, TikTok y WhatsApp.'],
+      ['bi-ticket-perforated', 'Boletos en JSON atómico', 'Selección manual, aleatoria o mixta con reserva temporal anti-sobreventa y asignación única garantizada.'],
+      ['bi-palette2', 'White-label real y dominio propio', 'Tu logo, paleta con contraste automático, páginas legales propias y conexión a tu dominio (ej. rifa.tuinstitucion.org).'],
+      ['bi-shield-check', 'Antifraude y MFA obligatorio', 'Detector automático de comprobantes repetidos, bóveda privada en Drive y autenticación TOTP con confirmación Step-Up.'],
+      ['bi-stars', 'Premios instantáneos SHA-256', 'Números premiados sellados criptográficamente antes de abrir ventas, tachado automático ¡SALIÓ! y evidencia pública.'],
+      ['bi-globe-americas', 'Multipaís, multimoneda y WhatsApp', 'Listo para 8+ países (USD, DOP, COP, PEN, MXN, BRL/PIX, CLP), boleto PNG con QR y menú de WhatsApp personalizable.']
+    ];
+
+    // Puedes ajustar precios o textos aquí en cualquier momento
+    const plans = [
+      {
+        code: 'COMERCIAL',
+        name: 'Plan Comercial',
+        price: 'Mensual o por evento',
+        sub: 'Para organizadores de sorteos de vehículos, tecnología y efectivo.',
+        featured: false,
+        waMsg: 'Hola AppNexo, quiero cotizar el Plan Comercial de RifaPro Lite.',
+        bullets: [
+          'Tienda white-label con tu marca y paleta',
+          'Checkout ágil 1-2-3 con copia de cuenta y C.I.',
+          'Premios instantáneos SHA-256 + Top Compradores',
+          'Boleto digital PNG con código QR verificable',
+          'Detector de comprobantes duplicados y panel MFA'
+        ]
+      },
+      {
+        code: 'RECOMENDADO · ECUADOR Y LATAM',
+        name: 'Plan Institucional',
+        price: 'Tarifa preferencial',
+        sub: 'Diseñado para colegios, comités de padres, fundaciones y clubes.',
+        featured: true,
+        waMsg: 'Hola AppNexo, me interesa el Plan Institucional de RifaPro Lite para un colegio o fundación.',
+        bullets: [
+          'Compra directa One-Page embebida en la portada',
+          'Galería de Obras, inversión y presupuesto anual',
+          'Módulo de Aportes Directos y Muro de Reseñas',
+          'Roles separados: Presidente, Tesorería y Secretaría',
+          'Exportación CSV lista para rendición de cuentas'
+        ]
+      },
+      {
+        code: 'PRO / AGENCIA',
+        name: 'Plan Multi-Evento',
+        price: 'A medida',
+        sub: 'Para marcas de alto volumen con varias actividades simultáneas.',
+        featured: false,
+        waMsg: 'Hola AppNexo, quiero información sobre el Plan Pro / Multi-Evento de RifaPro Lite.',
+        bullets: [
+          'Múltiples rifas activas y catálogo en portada',
+          'Dominio propio incluido + correo BYOK (Brevo/Resend)',
+          'Colaboradores ampliados con control por rol',
+          'Soporte prioritario y acompañamiento de lanzamiento',
+          '0% comisiones por boleto vendido'
+        ]
+      }
+    ];
+
+    const faqs = [
+      [
+        '¿RifaPro Lite cobra comisión por cada boleto vendido?',
+        'No. Cobras el 100% directamente en tus cuentas bancarias, billeteras digitales (DeUna, PIX, Nequi, Yape) o PayPal. Nosotros no intermediamos ni retenemos tu dinero.'
+      ],
+      [
+        '¿Pueden repetirse números si varias personas compran al mismo tiempo?',
+        'No. Cada organización utiliza un inventario JSON atómico con bloqueo exclusivo al reservar y aprobar, evitando ventas duplicadas incluso en lanzamientos con alto tráfico.'
+      ],
+      [
+        '¿Sirve para rifas pro-mejoras de colegios, parroquias o fundaciones?',
+        'Sí. Incluye Modo Institucional activable con compra One-Page, Galería de Obras y Transparencia, Aportes Directos de exalumnos o auspiciantes y reportes CSV para rendición de cuentas.'
+      ],
+      [
+        '¿Puedo conectar mi propio dominio y personalizar los colores?',
+        'Sí. Puedes operar en rifas.appnexo.dev/o/tu-marca o conectar tu propio dominio o subdominio (por ejemplo, rifa.tuinstitucion.org) con certificado SSL y tu paleta de marca.'
+      ],
+      [
+        '¿Cuánto tiempo toma activar mi tienda?',
+        'El aprovisionamiento es automático: el mismo día dejamos creada tu organización aislada, tu base de datos en Google Sheets, carpetas privadas de comprobantes y accesos del equipo.'
+      ]
     ];
 
     UI.$app.innerHTML = `
       <main class="platform-home">
+        <!-- HERO COMERCIAL -->
         <section class="platform-hero py-5 py-lg-6">
-          <div class="container py-lg-4">
+          <div class="container py-lg-3">
             <div class="row align-items-center g-5">
               <div class="col-lg-7">
-                <span class="platform-kicker">RIFAPRO LITE · PLATAFORMA MULTI-SAAS</span>
-                <h1 class="platform-title mt-3">Gestiona rifas y sorteos con tu propia marca en cualquier país.</h1>
-                <p class="platform-lead mt-4">Cada organizador opera su tienda white-label, boletos únicos, comprobantes privados, moneda local y equipo de trabajo de forma independiente.</p>
+                <span class="platform-kicker">RIFAPRO LITE · PLATAFORMA MULTI-SAAS · APPNEXO</span>
+                <h1 class="platform-title mt-3">Tu plataforma de rifas con marca propia y 0% comisiones.</h1>
+                <p class="platform-lead mt-4">
+                  Un solo sistema white-label para <strong>sorteos comerciales de alto impacto</strong> y
+                  <strong>rifas institucionales pro-mejoras</strong> en colegios, fundaciones y clubes.
+                  Recibe pagos directo en tus cuentas y valida todo desde un panel seguro.
+                </p>
                 <div class="d-flex flex-wrap gap-3 mt-4">
-                  <a class="btn btn-success btn-lg rounded-pill px-4" href="/login" data-link><i class="bi bi-box-arrow-in-right me-2"></i>Ingresar al panel</a>
-                  <a class="btn btn-outline-light btn-lg rounded-pill px-4" href="/o/demo-appnexo" data-link><i class="bi bi-eye me-2"></i>Ver tienda demo</a>
+                  <a class="btn btn-success btn-lg rounded-pill px-4" href="${waHref('Hola AppNexo, quiero activar mi tienda en RifaPro Lite y conocer los planes.')}" target="_blank" rel="noopener">
+                    <i class="bi bi-whatsapp me-2"></i>Solicitar activación
+                  </a>
+                  <a class="btn btn-outline-light btn-lg rounded-pill px-4" href="#demos">
+                    <i class="bi bi-eye me-2"></i>Probar tiendas demo
+                  </a>
+                  <a class="btn btn-outline-success btn-lg rounded-pill px-4" href="/login" data-link>
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Ingresar
+                  </a>
                 </div>
                 <div class="platform-trust-row mt-4">
-                  <span><i class="bi bi-buildings"></i> Multi-organización</span>
-                  <span><i class="bi bi-globe2"></i> ES / PT-BR</span>
-                  <span><i class="bi bi-shield-check"></i> Cero costo fijo</span>
+                  <span><i class="bi bi-percent"></i> 0% comisión por venta</span>
+                  <span><i class="bi bi-lightning-charge-fill"></i> Carga ~45 ms (Cloudflare)</span>
+                  <span><i class="bi bi-globe2"></i> 8+ países · ES / PT-BR</span>
+                  <span><i class="bi bi-shield-lock-fill"></i> MFA + datos aislados</span>
                 </div>
               </div>
+
               <div class="col-lg-5">
                 <div class="platform-hero-card">
-                  <div class="platform-window-bar"><span></span><span></span><span></span><small>Abrir tienda pública</small></div>
+                  <div class="platform-window-bar">
+                    <span></span><span></span><span></span>
+                    <small>rifas.appnexo.dev</small>
+                  </div>
                   <div class="platform-metric-grid mb-3">
+                    <div><small>Respuesta Edge</small><strong class="text-success">~45 ms</strong></div>
+                    <div><small>Comisión / boleto</small><strong>0%</strong></div>
                     <div><small>Países listos</small><strong>8+</strong></div>
                     <div><small>Aislamiento</small><strong>100%</strong></div>
                   </div>
-                  <form id="go-org-form" class="p-2">
-                    <label class="form-label small">Ir directo a una organización</label>
+                  <div class="platform-demo-order mb-3">
+                    <small><i class="bi bi-patch-check-fill text-success me-1"></i>Listo para vender hoy</small>
+                    <strong>Dos modos activables: Comercial e Institucional</strong>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                      <a class="btn btn-sm btn-success rounded-pill px-3" href="/o/demo-sorteos-rd" data-link>Demo Comercial</a>
+                      <a class="btn btn-sm btn-outline-light rounded-pill px-3" href="/o/demo-appnexo" data-link>Demo Institucional</a>
+                    </div>
+                  </div>
+                  <form id="go-org-form" class="pt-1">
+                    <label class="form-label small mb-1">¿Ya tienes organización? Abre tu tienda</label>
                     <div class="input-group">
                       <span class="input-group-text bg-transparent text-secondary">/o/</span>
-                      <input class="form-control" id="go-org-slug" placeholder="demo-appnexo" required />
+                      <input class="form-control" id="go-org-slug" placeholder="tu-organizacion" required />
                       <button class="btn btn-success" type="submit">Abrir</button>
                     </div>
                   </form>
@@ -718,12 +824,109 @@ window.RifaPublicViews = (function () {
           </div>
         </section>
 
+        <!-- DOS MODOS DE OPERACIÓN -->
+        <section id="modos" class="platform-section py-5">
+          <div class="container py-lg-4">
+            <div class="platform-section-heading text-center mx-auto">
+              <span class="platform-kicker">UN SOLO MOTOR · DOS ENFOQUES</span>
+              <h2>Elige el formato ideal para tu campaña</h2>
+              <p>Activa o desactiva módulos por organización sin pagar desarrollos a medida.</p>
+            </div>
+
+            <div class="row g-4 mt-4">
+              <div class="col-lg-6">
+                <article class="platform-mode-card h-100 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    <span class="platform-badge-pill"><i class="bi bi-rocket-takeoff me-1"></i>MODO COMERCIAL</span>
+                    <span class="small text-secondary">Emprendedores y marcas</span>
+                  </div>
+                  <h3 class="h3 fw-bold">Sorteos dinámicos de alta conversión</h3>
+                  <p class="platform-copy small mb-3">Pensado para rifas de autos, motos, tecnología o efectivo con tráfico desde redes sociales.</p>
+                  <ul class="platform-check-list mb-4">
+                    <li><i class="bi bi-check-circle-fill"></i>Cuenta regresiva, barra de avance en vivo y catálogo multi-rifa</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Premios instantáneos SHA-256 con tablero interactivo ¡SALIÓ!</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Checkout ágil en pasos 1-2-3 y ranking de Top Compradores</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Boleto digital PNG descargable con QR y aviso por WhatsApp</li>
+                  </ul>
+                  <div class="mt-auto d-flex flex-wrap gap-2">
+                    <a class="btn btn-success rounded-pill px-4" href="/o/demo-sorteos-rd" data-link><i class="bi bi-eye me-1"></i>Ver demo comercial</a>
+                    <a class="btn btn-outline-light rounded-pill px-4" href="${waHref('Hola AppNexo, quiero activar una tienda en Modo Comercial con RifaPro Lite.')}" target="_blank" rel="noopener">Cotizar</a>
+                  </div>
+                </article>
+              </div>
+
+              <div class="col-lg-6">
+                <article class="platform-mode-card is-featured h-100 d-flex flex-column">
+                  <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                    <span class="platform-badge-pill is-gold"><i class="bi bi-building-check me-1"></i>MODO INSTITUCIONAL</span>
+                    <span class="small text-secondary">Colegios, fundaciones y clubes</span>
+                  </div>
+                  <h3 class="h3 fw-bold">Rifas pro-mejoras y transparencia total</h3>
+                  <p class="platform-copy small mb-3">Diseñado para comités de padres de familia, instituciones educativas y campañas solidarias.</p>
+                  <ul class="platform-check-list mb-4">
+                    <li><i class="bi bi-check-circle-fill"></i>Compra directa <strong>One-Page</strong>: paquetes, cuentas y comprobante en una sola pantalla</li>
+                    <li><i class="bi bi-check-circle-fill"></i><strong>Galería de Obras y Transparencia</strong> con inversión acumulada y filtros</li>
+                    <li><i class="bi bi-check-circle-fill"></i><strong>Aportes Directos y Muro de Reseñas</strong> para exalumnos y auspiciantes</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Roles separados (Presidente, Tesorería, Secretaría) + exportación CSV</li>
+                  </ul>
+                  <div class="mt-auto d-flex flex-wrap gap-2">
+                    <a class="btn btn-success rounded-pill px-4" href="/o/demo-appnexo" data-link><i class="bi bi-eye me-1"></i>Ver demo institucional</a>
+                    <a class="btn btn-outline-light rounded-pill px-4" href="${waHref('Hola AppNexo, quiero activar RifaPro Lite en Modo Institucional para un colegio o fundación.')}" target="_blank" rel="noopener">Solicitar propuesta</a>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- DEMOS INTERACTIVAS EN VIVO -->
+        <section id="demos" class="platform-section-alt py-5">
+          <div class="container py-lg-4">
+            <div class="platform-section-heading text-center mx-auto">
+              <span class="platform-kicker">PRUÉBALO TÚ MISMO</span>
+              <h2>Tiendas reales operando ahora mismo</h2>
+              <p>Explora la velocidad de carga, el proceso de compra móvil y el verificador oficial en ambos modos.</p>
+            </div>
+
+            <div class="row g-4 mt-4 justify-content-center">
+              <div class="col-md-6 col-lg-5">
+                <article class="platform-demo-card h-100 d-flex flex-column">
+                  <div class="platform-demo-top">
+                    <span class="badge text-bg-success rounded-pill">Comercial · Tema Oscuro</span>
+                    <span class="small text-secondary">/o/demo-sorteos-rd</span>
+                  </div>
+                  <h3 class="h4 fw-bold mt-3 mb-2">Demo Sorteos Comerciales</h3>
+                  <p class="platform-copy small mb-4">Ejemplo con vehículo principal, compra mínima, premios instantáneos tachados al salir y checkout en pasos.</p>
+                  <a class="btn btn-success rounded-pill w-100 mt-auto" href="/o/demo-sorteos-rd" data-link>
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Abrir demo comercial
+                  </a>
+                </article>
+              </div>
+
+              <div class="col-md-6 col-lg-5">
+                <article class="platform-demo-card h-100 d-flex flex-column">
+                  <div class="platform-demo-top">
+                    <span class="badge text-bg-warning text-dark rounded-pill">Institucional · Tema Claro</span>
+                    <span class="small text-secondary">/o/demo-appnexo</span>
+                  </div>
+                  <h3 class="h4 fw-bold mt-3 mb-2">Demo Institucional Pro-Mejoras</h3>
+                  <p class="platform-copy small mb-4">Ejemplo en USD con compra One-Page embebida, Galería de Obras ejecutadas y Muro de Aportes Directos.</p>
+                  <a class="btn btn-success rounded-pill w-100 mt-auto" href="/o/demo-appnexo" data-link>
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Abrir demo institucional
+                  </a>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FUNCIONALIDADES PRINCIPALES -->
         <section id="funciones" class="platform-section py-5">
           <div class="container py-lg-4">
             <div class="platform-section-heading text-center mx-auto">
               <span class="platform-kicker">UNA SOLA OPERACIÓN</span>
               <h2>Todo el flujo de venta en un mismo sistema</h2>
-              <p>El organizador controla su negocio; el comprador solo ve la marca y moneda de quien organiza.</p>
+              <p>El organizador controla su negocio desde el celular o computador; el comprador solo ve la marca y moneda de quien organiza.</p>
             </div>
             <div class="row g-4 mt-4">
               ${features.map((f) => `
@@ -737,11 +940,126 @@ window.RifaPublicViews = (function () {
             </div>
           </div>
         </section>
+
+        <!-- SEGURIDAD Y ARQUITECTURA -->
+        <section id="seguridad" class="platform-section-alt py-5">
+          <div class="container py-lg-4">
+            <div class="row align-items-center g-5">
+              <div class="col-lg-6">
+                <span class="platform-kicker">ARQUITECTURA AISLADA Y SEGURA</span>
+                <h2 class="mt-2">Control financiero real, sin exponer datos de tus compradores</h2>
+                <p class="platform-copy mt-3">
+                  A diferencia de formularios improvisados donde cualquiera ve cédulas o comprobantes, RifaPro Lite separa la tienda pública de la bóveda privada del organizador.
+                </p>
+                <div class="platform-security-list">
+                  <div><i class="bi bi-check-circle-fill"></i><span><strong>Base de datos propia por cliente:</strong> cada organización opera sobre su propio Google Sheet y carpeta privada de comprobantes.</span></div>
+                  <div><i class="bi bi-check-circle-fill"></i><span><strong>Alerta de referencias duplicadas:</strong> el panel avisa en rojo si alguien intenta reutilizar el mismo número de transferencia.</span></div>
+                  <div><i class="bi bi-check-circle-fill"></i><span><strong>Verificador protegido:</strong> el comprador consulta sus boletos con doble dato, manteniendo siempre los vouchers en privado.</span></div>
+                  <div><i class="bi bi-check-circle-fill"></i><span><strong>Correo propio opcional (BYOK):</strong> conecta Brevo o Resend para enviar boletos automáticos desde tu marca.</span></div>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="platform-architecture-card">
+                  <div class="platform-node platform-node-owner">
+                    <strong><i class="bi bi-lightning-charge-fill text-success me-1"></i>Tienda White-Label + Cloudflare Edge</strong>
+                    <span>Carga instantánea (~45 ms) · Dominio propio SSL · ES / PT-BR</span>
+                  </div>
+                  <div class="platform-line"></div>
+                  <div class="platform-node">
+                    <strong><i class="bi bi-cpu me-1"></i>Motor Transaccional + Inventario JSON</strong>
+                    <span>Reservas atómicas · Anti-duplicados · Hash SHA-256</span>
+                  </div>
+                  <div class="platform-line"></div>
+                  <div class="platform-node-row">
+                    <div class="platform-node">
+                      <strong><i class="bi bi-shield-lock me-1"></i>Panel /admin MFA</strong>
+                      <span>Owner · Admin · Tesorería · Viewer</span>
+                    </div>
+                    <div class="platform-node">
+                      <strong><i class="bi bi-file-earmark-spreadsheet me-1"></i>Sheet + Drive Privado</strong>
+                      <span>Exportación CSV · Comprobantes cifrados</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PLANES -->
+        <section id="planes" class="platform-section py-5">
+          <div class="container py-lg-4">
+            <div class="platform-section-heading text-center mx-auto">
+              <span class="platform-kicker">PLANES FLEXIBLES</span>
+              <h2>Sin comisiones ocultas ni porcentajes sobre tu recaudación</h2>
+              <p>Elige modalidad por evento o suscripción mensual según la frecuencia de tus actividades.</p>
+            </div>
+
+            <div class="row g-4 mt-4 align-items-stretch">
+              ${plans.map((pl) => `
+                <div class="col-lg-4">
+                  <article class="platform-tier-card h-100 d-flex flex-column ${pl.featured ? 'is-featured' : ''}">
+                    <span class="platform-badge-pill ${pl.featured ? 'is-gold' : ''} mb-3">${UI.esc(pl.code)}</span>
+                    <h3 class="h4 fw-bold mb-1">${UI.esc(pl.name)}</h3>
+                    <div class="platform-tier-price my-2">${UI.esc(pl.price)}</div>
+                    <p class="platform-copy small mb-4">${UI.esc(pl.sub)}</p>
+                    <ul class="platform-check-list mb-4">
+                      ${pl.bullets.map((b) => `<li><i class="bi bi-check-circle-fill"></i>${UI.esc(b)}</li>`).join('')}
+                    </ul>
+                    <a class="btn ${pl.featured ? 'btn-success' : 'btn-outline-light'} rounded-pill w-100 mt-auto py-2" href="${waHref(pl.waMsg)}" target="_blank" rel="noopener">
+                      <i class="bi bi-whatsapp me-1"></i>Consultar este plan
+                    </a>
+                  </article>
+                </div>`).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- PREGUNTAS FRECUENTES -->
+        <section id="faq" class="platform-section-alt py-5">
+          <div class="container py-lg-4">
+            <div class="platform-section-heading text-center mx-auto mb-4">
+              <span class="platform-kicker">PREGUNTAS FRECUENTES</span>
+              <h2>Resolvemos tus dudas antes de lanzar</h2>
+            </div>
+            <div class="vstack gap-3 mx-auto" style="max-width:820px">
+              ${faqs.map((q, idx) => `
+                <details class="platform-faq-item" ${idx === 0 ? 'open' : ''}>
+                  <summary>
+                    <span>${UI.esc(q[0])}</span>
+                    <i class="bi bi-chevron-down"></i>
+                  </summary>
+                  <p>${UI.esc(q[1])}</p>
+                </details>`).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- CTA FINAL -->
+        <section class="platform-cta py-5">
+          <div class="container py-lg-4">
+            <div class="platform-cta-card text-center">
+              <span class="platform-kicker">ACTIVACIÓN RÁPIDA CON APPNEXO</span>
+              <h2 class="mt-2">¿Listo para profesionalizar tu próxima rifa?</h2>
+              <p class="mt-3 mb-4">
+                Escríbenos por WhatsApp, te mostramos una demo personalizada con el logo de tu marca o institución y dejamos tu tienda lista para vender el mismo día.
+              </p>
+              <div class="d-flex flex-wrap justify-content-center gap-3">
+                <a class="btn btn-success btn-lg rounded-pill px-5" href="${waHref('Hola AppNexo, quiero agendar una demo personalizada de RifaPro Lite.')}" target="_blank" rel="noopener">
+                  <i class="bi bi-whatsapp me-2"></i>Hablar por WhatsApp
+                </a>
+                <a class="btn btn-outline-light btn-lg rounded-pill px-4" href="https://appnexo.dev" target="_blank" rel="noopener">
+                  Conocer AppNexo <i class="bi bi-arrow-up-right ms-1"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>`;
 
     document.getElementById('go-org-form').onsubmit = (e) => {
       e.preventDefault();
-      const slug = document.getElementById('go-org-slug').value.trim().toLowerCase();
+      const slug = document.getElementById('go-org-slug').value.trim().toLowerCase().replace(/^\/?o\//, '');
       if (slug) UI.navigate(`/o/${encodeURIComponent(slug)}`);
     };
   }

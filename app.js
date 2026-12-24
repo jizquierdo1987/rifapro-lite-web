@@ -280,15 +280,19 @@
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"><span class="navbar-toggler-icon"></span></button>
             <div class="collapse navbar-collapse" id="mainNav">
               <div class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-                ${pp.portal_url ? `<a class="nav-link" href="${esc(pp.portal_url)}" target="_blank" rel="noopener"><i class="bi bi-arrow-left me-1"></i>${esc(pp.portal_label || 'Portal Institucional')}</a>` : ''}
-                <a class="nav-link" href="${esc(opts.homePath)}#paquetes" data-link>${t('navTickets')}</a>
-                <a class="nav-link" href="${esc(opts.homePath)}#como-funciona" data-link>${t('navHow')}</a>
-                <a class="nav-link" href="${esc(opts.historyPath)}" data-link>${t('navWinners')}</a>
-                ${pp.works_enabled ? `<a class="nav-link" href="${esc(opts.homePath)}#obras" data-link>${I18n.getLang(org) === 'pt' ? 'Obras e Transparência' : 'Obras'}</a>` : ''}
-                ${pp.contributions_enabled ? `<a class="nav-link" href="${esc(opts.homePath)}#aportes" data-link>${I18n.getLang(org) === 'pt' ? 'Apoios e Mural' : 'Aportes y Reseñas'}</a>` : ''}
-                <a class="btn btn-brand-outline rounded-pill px-4" href="${esc(opts.consultPath)}" data-link><i class="bi bi-search me-1"></i>${t('navLookup')}</a>
-                <a class="btn btn-brand-primary rounded-pill px-4" href="${esc(opts.homePath)}#paquetes" data-link><i class="bi bi-ticket-perforated me-1"></i>${t('navBuy')}</a>
-              </div>
+              <a class="nav-link" href="/#modos" data-link>Modos</a>
+              <a class="nav-link" href="/#demos" data-link>Demos</a>
+              <a class="nav-link" href="/#funciones" data-link>Funciones</a>
+              <a class="nav-link" href="/#planes" data-link>Planes</a>
+              ${session ? `
+                <a class="nav-link" href="/seguridad" data-link><i class="bi bi-shield-lock me-1"></i>Seguridad</a>
+                <a class="btn btn-success rounded-pill px-4" href="/admin" data-link><i class="bi bi-grid me-1"></i>Panel</a>
+                ${session.user?.platform_role === 'owner' ? `<a class="btn btn-outline-warning rounded-pill px-4" href="/platform" data-link><i class="bi bi-buildings me-1"></i>Plataforma</a>` : ''}
+              ` : `<a class="btn btn-outline-success rounded-pill px-4" href="/login" data-link>Ingresar</a>`}
+              <button class="btn platform-theme-toggle rounded-circle" id="btnThemeToggle" type="button" title="Cambiar tema claro/oscuro">
+                <i class="bi ${isLightTheme ? 'bi-moon-stars' : 'bi-sun'}" id="themeIcon"></i>
+              </button>
+            </div>
             </div>
           </div>
         </nav>`;
@@ -401,7 +405,21 @@
         </footer>`;
       return;
     }
-    $footer.innerHTML = `<footer class="site-footer mt-auto"><div class="container py-4 text-center small text-secondary">© ${year} ${esc(window.RIFAPRO_CONFIG.BRAND_NAME || 'RifaPro Lite')}</div></footer>`;
+    $footer.innerHTML = `
+      <footer class="site-footer mt-auto">
+        <div class="container py-4 d-flex flex-wrap justify-content-between align-items-center gap-3 small text-secondary">
+          <div>
+            © ${year} <strong>${esc(window.RIFAPRO_CONFIG.BRAND_NAME || 'RifaPro Lite')}</strong> · Desarrollado por
+            <a href="https://appnexo.dev" target="_blank" rel="noopener">AppNexo</a>
+          </div>
+          <div class="d-flex flex-wrap gap-3">
+            <a class="footer-link ms-0" href="/#modos" data-link>Modos</a>
+            <a class="footer-link ms-0" href="/#demos" data-link>Demos</a>
+            <a class="footer-link ms-0" href="/#planes" data-link>Planes</a>
+            <a class="footer-link ms-0" href="/login" data-link>Ingresar</a>
+          </div>
+        </div>
+      </footer>`;
   }
 
   async function logout() {
