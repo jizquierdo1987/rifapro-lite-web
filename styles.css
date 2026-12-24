@@ -2976,3 +2976,36 @@ html[data-platform-theme="light"] body.platform-shell .wa-option:hover,
   font-size: .84rem;
   margin-top: .35rem;
 }
+/* V4.2.2 — Fix contraste automático dentro de tarjetas de Obras, Aportes y One-Page */
+.public-brand-shell .work-card h1,
+.public-brand-shell .work-card h2,
+.public-brand-shell .work-card h3,
+.public-brand-shell .work-card h4,
+.public-brand-shell .contrib-card h1,
+.public-brand-shell .contrib-card h2,
+.public-brand-shell .contrib-card h3,
+.public-brand-shell .contrib-card h4,
+.public-brand-shell .contrib-review-item strong,
+.public-brand-shell .op-checkout-shell h2,
+.public-brand-shell .op-checkout-shell h3,
+.public-brand-shell .op-checkout-shell h4,
+.public-brand-shell .contrib-card .form-label,
+.public-brand-shell .contrib-card .form-check-label,
+.public-brand-shell .contrib-bank-mini code {
+  color: var(--brand-surface-contrast) !important;
+}
+
+.public-brand-shell .work-card .storefront-muted,
+.public-brand-shell .contrib-card .storefront-muted,
+.public-brand-shell .contrib-review-item .storefront-muted,
+.public-brand-shell .op-checkout-shell .storefront-muted,
+.public-brand-shell .storefront-empty .storefront-muted {
+  color: color-mix(in srgb, var(--brand-surface-contrast) 80%, transparent 20%) !important;
+}
+
+.public-brand-shell main > section > .container .work-card .storefront-kicker,
+.public-brand-shell main > section > .container .contrib-card .storefront-kicker,
+.public-brand-shell main > section > .container .op-checkout-shell .storefront-kicker,
+.public-brand-shell main > section > .container .storefront-progress-card .storefront-kicker {
+  color: color-mix(in srgb, var(--brand-surface-contrast) 88%, transparent 12%) !important;
+}
